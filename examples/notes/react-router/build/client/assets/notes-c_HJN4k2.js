@@ -1,1 +1,0 @@
-import{at as e,st as t}from"./jsx-runtime-B-Q180pL.js";var n=t(e(),1),r=`notes`,i=[{id:`1`,text:`Buy milk`,done:!1},{id:`2`,text:`Call the bank`,done:!0}];function a(){let[e,t]=n.useState(null);return n.useEffect(()=>{let e=localStorage.getItem(r);t(e?JSON.parse(e):i)},[]),{notes:e,save:function(e){t(e),localStorage.setItem(r,JSON.stringify(e))}}}export{a as t};

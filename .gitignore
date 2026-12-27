@@ -7,3 +7,5 @@ dist/
 # Inputs of the tests, not build output.
 !test/fixtures/**/dist/
 .next/
+.expo/
+examples/notes/react-router/build/

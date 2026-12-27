@@ -1,3 +1,0 @@
-module.exports=[66188,a=>{"use strict";var b=a.i(7997),c=a.i(95936),d=a.i(25456);a.s(["default",0,function(){return(0,b.jsxs)("main",{style:d.m,children:[(0,b.jsx)("h1",{style:d.K,children:"Nothing here"}),(0,b.jsx)(c.default,{href:"/",style:d._,children:"All notes"})]})},"metadata",0,{title:"Not found"}])},11857,(a,b,c)=>{"use strict";b.exports=a.r(24951).vendored["react-rsc"].ReactServerDOMTurbopackServer},2894,function(a){a.n(a.i(66188))}];
-
-//# sourceMappingURL=_14xt8328uwenb._.js.map

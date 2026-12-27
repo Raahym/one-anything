@@ -1,3 +1,0 @@
-module.exports=[29691,a=>{"use strict";var b=a.i(7997),c=a.i(95936),d=a.i(25456);a.s(["default",0,function(){return(0,b.jsxs)("main",{style:d.m,children:[(0,b.jsx)("h1",{style:d.K,children:"About"}),(0,b.jsx)("p",{style:d.n,children:"Notes stay on this device."}),(0,b.jsx)(c.default,{href:"/",style:d._,children:"All notes"})]})},"metadata",0,{title:"About Notes"}])},36124,function(a){a.n(a.i(29691))}];
-
-//# sourceMappingURL=app_about_page_tsx_1xxnuhxpdbz0z._.js.map

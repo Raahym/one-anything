@@ -1,9 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/about/page.tsx"],"sourcesContent":["import type { Metadata } from 'next'\nimport Link from 'next/link'\nimport { link, page, text, title } from '../../lib/styles'\n\nexport const metadata: Metadata = { title: 'About Notes' }\n\nexport default function About() {\n  return (\n    <main style={page}>\n      <h1 style={title}>About</h1>\n      <p style={text}>Notes stay on this device.</p>\n      <Link href=\"/\" style={link}>All notes</Link>\n    </main>\n  )\n}\n"],"names":["metadata","title","About","style","href"],"mappings":"gBACA,EAAA,EAAA,CAAA,CAAA,OACA,EAAA,EAAA,CAAA,CAAA,wBAIe,SAASE,EACtB,MACE,CAAA,EAAA,EAAA,IAAA,EAAC,OAAA,CAAKC,MAAO,EAAA,CAAI,WACf,CAAA,EAAA,EAAA,GAAA,EAAC,KAAA,CAAGA,MAAO,EAAA,CAAK,UAAE,UAClB,CAAA,EAAA,EAAA,GAAA,EAAC,IAAA,CAAEA,MAAO,EAAA,CAAI,UAAE,+BAChB,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,OAAI,CAAA,CAACC,KAAK,IAAID,MAAO,EAAA,CAAI,UAAE,gBAGlC,eAVkC,CAAEF,MAAO,aAAc"}},
-    {"offset": {"line": 0, "column": 368}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
-    {"offset": {"line": 0, "column": 375}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
-    {"offset": {"line": 0, "column": 403}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
-}
