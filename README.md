@@ -1,9 +1,15 @@
+<p align="center">
+  <img src="docs/assets/one.png" width="760" alt="Two identical app windows, one blue and one orange. Where they overlap they form a white numeral 1.">
+</p>
+
 <h1 align="center">one-anything</h1>
 
 <p align="center"><b>Move your React app to One. Check that it is still the same app.</b></p>
 
 <p align="center">
-<a href="https://github.com/fatihuzuntas/one-anything/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fatihuzuntas/one-anything/ci.yml?branch=main&style=flat&colorA=111111&colorB=2456c5&label=ci" alt="CI status"></a>
+<a href="https://github.com/fatihuzuntas/one-anything/releases/latest"><img src="https://img.shields.io/github/v/release/fatihuzuntas/one-anything?style=flat&colorA=111111&colorB=2456c5&label=release" alt="Latest release"></a>
+<a href="https://github.com/fatihuzuntas/one-anything/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/fatihuzuntas/one-anything/ci.yml?branch=main&style=flat&colorA=111111&colorB=2456c5&label=tests" alt="Test status on macOS and Linux"></a>
+<a href="package.json"><img src="https://img.shields.io/badge/dependencies-0-2456c5?style=flat&colorA=111111&colorB=2456c5" alt="No dependencies"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat&colorA=111111&colorB=2456c5" alt="MIT license"></a>
 </p>
 
@@ -12,6 +18,8 @@
 [One](https://github.com/onejs/one) runs one React codebase on the web, iOS, macOS, Android and Linux from a single binary. Moving an Expo, Next.js or Vite app to it means replacing the router, the components and most native packages. You, or a coding agent, can write that port. The hard question comes after: **does it still do what the original did?**
 
 one-anything plays both apps the same way in headless Chrome and shows every place they differ. It does not translate code.
+
+[Check a port](#check-a-port) · [Results](#what-it-found-so-far) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md)
 
 ![The report: the original and the port side by side. After clicking Active, the port still lists a finished todo.](docs/assets/report.png)
 

@@ -6,3 +6,4 @@ dist/
 .one-anything/
 # Inputs of the tests, not build output.
 !test/fixtures/**/dist/
+.next/
