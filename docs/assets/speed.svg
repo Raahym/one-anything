@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" width="1600" height="700" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-label="Pages rendered per second and time from server start to the first page, by framework">
+<rect width="1600" height="700" fill="#111111"/>
+<text x="80" y="112" font-size="50" font-weight="700" fill="#fff">The same app on the server</text>
+<text x="80" y="164" font-size="28" fill="#a9b0ba">Checked against one recording first, then measured.</text>
+<text x="80" y="262" font-size="30" font-weight="700" fill="#fff">Pages rendered per second</text><text x="80" y="298" font-size="23" fill="#a9b0ba">One process. Longer is better.</text>
+<text x="80" y="361" font-size="26" fill="#ffffff" font-weight="700">One</text><path d="M260 336 h426.0 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-426.0 z" fill="#5b8cff"/><text x="704.0" y="363" font-size="26" fill="#ffffff" font-weight="700">11,797</text>
+<text x="80" y="435" font-size="26" fill="#c9ced6" font-weight="400">React Router</text><path d="M260 410 h179.5 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-179.5 z" fill="#667080"/><text x="457.5" y="437" font-size="26" fill="#ffffff" font-weight="400">5,034</text>
+<text x="80" y="509" font-size="26" fill="#c9ced6" font-weight="400">Next.js</text><path d="M260 484 h48.6 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-48.6 z" fill="#667080"/><text x="326.6" y="511" font-size="26" fill="#ffffff" font-weight="400">1,444</text>
+<text x="860" y="262" font-size="30" font-weight="700" fill="#fff">Server start to first page</text><text x="860" y="298" font-size="23" fill="#a9b0ba">Shorter is better.</text>
+<text x="860" y="361" font-size="26" fill="#ffffff" font-weight="700">One</text><path d="M1040 336 h135.9 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-135.9 z" fill="#5b8cff"/><text x="1193.9" y="363" font-size="26" fill="#ffffff" font-weight="700">95 ms</text>
+<text x="860" y="435" font-size="26" fill="#c9ced6" font-weight="400">React Router</text><path d="M1040 410 h272.8 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-272.8 z" fill="#667080"/><text x="1330.8" y="437" font-size="26" fill="#ffffff" font-weight="400">188 ms</text>
+<text x="860" y="509" font-size="26" fill="#c9ced6" font-weight="400">Next.js</text><path d="M1040 484 h426.0 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-426.0 z" fill="#667080"/><text x="1484.0" y="511" font-size="26" fill="#ffffff" font-weight="400">292 ms</text>
+<text x="80" y="600" font-size="22" fill="#a9b0ba">A small notes app. Apple M1. One 3.26.3, React Router 8.5.5, Next.js 16.5.3.</text>
+<text x="80" y="640" font-size="22" fill="#a9b0ba">Method, code and all numbers, the browser too: github.com/fatihuzuntas/one-anything</text>
+</svg>

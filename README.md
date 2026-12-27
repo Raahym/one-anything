@@ -168,7 +168,7 @@ Every mapping comes from One's own docs at one commit. Where they say nothing, `
 
 Is One worth the move? We wrote the same app in One, React Router, Next.js and Expo, checked that they behave the same, and measured them.
 
-![Pages rendered per second and JavaScript sent, by framework](docs/assets/benchmark.png)
+![On the server: 11,797 pages per second in One, 5,034 in React Router, 1,444 in Next.js; first page 95, 188 and 292 ms after the start](docs/assets/speed.png)
 
 | | One | The others |
 | --- | ---: | --- |

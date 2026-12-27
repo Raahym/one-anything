@@ -1,5 +1,9 @@
 # Tour
 
+One React codebase on iPhone, Mac and web. Filmed on the iPhone simulator; not tried on a real phone yet.
+
+![Three iPhones: ink behind a glass menu, a turning numeral 1, a ball on a spring](../../docs/assets/tour.webp)
+
 Run `one dev` here with One 3.26.3 and open the printed URL. No install step.
 
 | Open | Try |
