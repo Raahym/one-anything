@@ -93,6 +93,7 @@ For each screen:
 | `text` | visible text lines in reading order; hidden and aria-hidden content skipped, whitespace collapsed, the app's own origin removed. Shadow DOM is read through its slots. Same-origin iframes are read where they sit, each line prefixed `frame "<title>" › ` |
 | `headings` | role heading with level and name |
 | `links` | name and href; same-origin hrefs as paths; `current="page"` and the like from `aria-current` |
+| `marks` | choices shown by styling alone, such as `marked "Active" among "All", "Active", "Completed"` |
 | `controls` | role, name, value (the app's origin removed) and states: `checked`/`not checked` and `pressed`/`not pressed` always, `selected`, `disabled`, `required`, `read-only`, `invalid`, `expanded`/`collapsed` when set, and the description. Select options, progress bars and meters are controls too. A password value is never stored, only `(filled)` |
 | `images` | alt text, or `img (no alt)` |
 | `frames` | every iframe: title and path when same-origin, title and origin only otherwise |
@@ -103,8 +104,33 @@ For each screen:
 | `focus` | the focused element's role and name |
 | `step` | why a flow step failed, if it did |
 
-Roles and names come from Chrome's accessibility tree. A PNG screenshot is kept for the report,
-never compared. With `login`, screenshots are disabled because pixels can show secrets.
+Roles and names for links and controls come from Chrome's accessibility tree. A PNG screenshot is
+kept for the report, never compared. With `login`, screenshots are disabled because pixels can show secrets.
+
+### Choices shown by styling
+
+For `marks`, Chrome looks at visible sibling links, tabs or buttons with matching tags and roles,
+including one per direct wrapper in a list, navigation bar or tab list. Each needs a distinct
+`aria-label` or visible text. Exactly one must stand out and all the rest must look alike.
+The check uses colour, background, borders, outline, font weight, text decoration, opacity and
+box shadow on the item and its wrapper. Chrome hides visited-link colours from page scripts.
+Only the names are kept, so a border can become an underline.
+
+For a pair, either item could be the choice. Exactly one needs a class such as `active` or
+`selected` as well as a different look. For three or more buttons, the original needs that
+clue or a mark that moves between the same buttons at the same viewport and colour scheme.
+Otherwise a primary Save or a red Delete could look selected. Open each filter directly to
+show the change. Once recorded, the same choice can be recognised on a single screen with `--only`.
+
+The whole group is left out if an item or wrapper is focused, hovered, disabled, animating
+or has `aria-current`, `aria-selected` or `aria-pressed`. Explicit states stay in `links` and
+`controls`. This can miss a real choice, especially just after a click.
+
+A missing or changed mark fails. An extra mark on the port alone is ignored because a redesign
+can add emphasis. Between the two plays of the original, a mark that appears or disappears is
+unstable like any other list line.
+
+### Recording and stability
 
 `record` plays the original twice. It records nothing when a step fails in either run, or when
 `step`, `screen`, `status`, `path` or `settled` differ between the runs; it says which, and
@@ -165,7 +191,7 @@ and a normal exit also delete the profile; after a hard kill the next run delete
 
 - Routes and flows you did not list. Only what is played is checked.
 - Native targets. This checks the web build; iOS and Android are not run.
-- Looks. Colours, fonts, spacing and layout are not compared; look at the screenshots in the report.
+- Looks. Apart from identifying marked choices, the check leaves visual review to you. See the screenshots in the report.
 - Speed. Load time and responsiveness are not measured.
 - Anything that needs a server state, a login or data you did not set up the same way for both apps.
 - Lines and fields that were unstable on the original.

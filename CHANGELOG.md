@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `record` and `check` can sign in before each route and flow. Set `login` in one-anything.json and supply values through environment variables. Signed-in runs mask those values and omit screenshots.
+- `check` reports a missing or changed selection in `marks` when styling alone identifies a link, filter or tab. The design can change. Run `one-anything record` again for older recordings.
 
 ## 0.1.0 (2026-12-27)
 

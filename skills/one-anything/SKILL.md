@@ -101,10 +101,16 @@ the app can still appear in the report.
 
 Each difference is `where` (route, or `flow › n. step`), viewport, scheme, `what`, `was` (original)
 and `now` (port); `null` means the line is missing on that side. Fields: `status`, `path`, `step`,
-`text`, `headings`, `links`, `controls`, `images`, `frames`, `dialogs`, `errors`, `console`, `requests`,
+`text`, `headings`, `links`, `controls`, `marks`, `images`, `frames`, `dialogs`, `errors`, `console`, `requests`,
 `title`, `lang`, `description`, `canonical`, `overflow`, `focus`, `settled`, `screen`.
 Fix the first different step of a flow first: later steps often follow from it.
 `step` on the port means a step failed there, usually a target the port names differently or lacks.
+
+`marks` names a choice shown by styling alone. Keep the same item marked, even if you change
+a border to an underline. A missing or changed mark fails. Extra emphasis on the port is ignored.
+Open different filters directly so a mark can move between buttons. Focus, hover, disabled
+items and animations can hide a choice from this check. Look for explicit states in `links` and
+`controls`. Run `record` again for recordings made before `marks`.
 
 ## Pitfalls seen on real ports
 
@@ -121,9 +127,9 @@ Fix the first different step of a flow first: later steps often follow from it.
 
 ## What a pass does not show
 
-Say this in your final report: only listed routes and flows were played; native targets (iOS,
-Android) were not run; looks (colours, fonts, spacing, layout) were not compared, so ask the user
-to look at `one-anything report`; speed was not measured; server state, logins and data not set
-up the same way for both apps were not covered; lines and fields unstable on the original were not
-judged (the check counts those screens as "not judged", never as "the same"); a check with `only`
-covered that route or flow alone.
+In your final report, say which routes and flows were played. A check with `only` covered
+that route or flow alone. Native targets (iOS, Android) were not run. Styling only helps
+identify marked choices, so ask the user to review the screenshots in `one-anything report`.
+Speed was not measured. Server state, logins and data not set up the same way for both apps
+were not covered. Lines and fields unstable on the original were left out of the comparison.
+The check counts those screens as "not judged".

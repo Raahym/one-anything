@@ -61,8 +61,44 @@ export function initScript(clock, seed = 1) {
 })()`
 }
 
+// Runs in the page. Only the names leave it. Chrome hides :visited colours from getComputedStyle.
+function marked(items) {
+  const style = (el) => {
+    const s = el.ownerDocument.defaultView.getComputedStyle(el)
+    return [s.color, s.backgroundColor, s.backgroundImage, s.borderTop, s.borderRight, s.borderBottom,
+      s.borderLeft, s.outline, s.fontWeight, s.textDecoration, s.opacity, s.boxShadow]
+  }
+  const uncertain = (el) => el.matches(':hover, :focus-within, :disabled, [disabled], [aria-disabled="true"], [aria-current], [aria-selected], [aria-pressed]')
+    || el.getAnimations().some((a) => a.playState === 'running' || a.pending)
+  const hint = (el) => /(^|[\s_-])(active|selected|current|chosen|on)($|[\s_-])/i.test(el.className)
+  const first = items[0]
+  if (items.length < 2 || items.some((i) => i.kind !== first.kind || i.markup !== first.markup)) return
+  const names = items.map((i) => i.name)
+  if (names.includes('') || new Set(names).size !== names.length) return
+  const styles = []
+  const hints = []
+  for (const { parts } of items) {
+    if (parts.some(uncertain)) return
+    styles.push(JSON.stringify(parts.map(style)))
+    hints.push(parts.some(hint))
+  }
+  if (new Set(styles).size !== 2) return
+  const hinted = hints.filter(Boolean).length === 1 ? hints.indexOf(true) : -1
+  // With two different looks in a pair, either could be the mark.
+  let index = hinted
+  if (items.length > 2) {
+    const common = styles[0] === styles[1] ? styles[0] : styles[2]
+    index = styles.findIndex((s) => s !== common)
+  }
+  if (index < 0 || styles.indexOf(styles[index]) !== styles.lastIndexOf(styles[index])) return
+  const among = names.map((n) => `"${n}"`).join(', ')
+  const line = first.prefix + `marked "${names[index]}" among ${among}`
+  const tentative = first.kind === 'button' && hinted !== index
+  return { line, group: tentative ? first.prefix + among : '' }
+}
+
 // Runs in the page. Returns plain data only.
-function collect() {
+function collect(marked) {
   const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').replace(/[\x00-\x1f\x7f-\x9f]/g, '').trim()
   const skip = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SELECT', 'TEXTAREA', 'svg'])
   const lines = []
@@ -71,7 +107,22 @@ function collect() {
   let prefix = ''
   let line = ''
   const flush = () => { const t = clean(line); if (t) lines.push(prefix + t); line = '' }
-  const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"]')
+  const groups = new Map()
+  const selector = 'a[href], button, [role="link"], [role="button"], [role="tab"]'
+  const group = (el) => {
+    const parent = el.parentElement
+    if (!parent || !el.checkVisibility({ opacityProperty: true })) return
+    const kind = el.getAttribute('role') || (el.tagName === 'A' ? 'link' : 'button')
+    if (!['link', 'button', 'tab'].includes(kind)) return
+    const wrapped = parent.parentElement?.matches('ul, ol, nav, [role="list"], [role="navigation"], [role="tablist"]')
+      && parent.querySelectorAll(selector).length === 1
+    const container = wrapped ? parent.parentElement : parent
+    if (!groups.has(container)) groups.set(container, [])
+    groups.get(container).push({
+      prefix, kind, name: clean(el.getAttribute('aria-label') || el.innerText),
+      markup: wrapped ? parent.tagName + '>' + el.tagName : el.tagName, parts: wrapped ? [el, parent] : [el],
+    })
+  }
   // The same label as the accessibility lists use: the frame's title, else its name.
   const label = (frame) => `frame "${clean(frame.title || frame.name)}" › `
   const walk = (nodes) => {
@@ -83,6 +134,7 @@ function collect() {
       const display = node.ownerDocument.defaultView.getComputedStyle(node).display
       if (display === 'contents') { walk(node.childNodes); continue }
       if (!node.checkVisibility({ visibilityProperty: true })) continue
+      if (node.matches(selector)) group(node)
       if (node.tagName === 'BR') { flush(); continue }
       if (node.tagName === 'IMG' || node.getAttribute('role') === 'img') {
         const alt = node.tagName === 'IMG' ? node.getAttribute('alt') : node.getAttribute('aria-label')
@@ -116,6 +168,7 @@ function collect() {
   const root = document.documentElement
   return {
     lines,
+    marks: [...groups.values()].map(marked).filter(Boolean),
     images,
     frames,
     origin: location.origin,
@@ -308,7 +361,7 @@ export function clearEvents(t) {
 
 /** Everything compared for one screen. Signed-in pages can show secrets in pixels. */
 export async function capture(page, t, origin, screenshot = true) {
-  const dom = await evaluate(page, `(${collect})()`)
+  const dom = await evaluate(page, `(${collect})(${marked})`)
   const strip = stripper(origin)
   // Names, descriptions and frame labels lose the app's own origin too, like text.
   const ax = (await axNodes(page)).map((n) => ({ ...n, prefix: strip(n.prefix), name: strip(n.name), description: strip(n.description) }))
@@ -337,6 +390,7 @@ export async function capture(page, t, origin, screenshot = true) {
       headings: ax.filter((n) => n.role === 'heading').map((n) => `${n.prefix}h${n.level ?? '?'} "${n.name}"`),
       links: ax.filter((n) => n.role === 'link').map((n) => `${n.prefix}"${n.name}" → ${n.url ? strip(clean(n.url)) || '/' : '(no href)'}${states(n, current)}`),
       controls,
+      marks: dom.marks.map(({ line, group }) => ({ line: strip(line), group: strip(group) })),
       images: dom.images.map(strip),
       frames: dom.frames,
       dialogs: [...ax.filter((n) => n.role === 'dialog' || n.role === 'alertdialog').map(named), ...dialogs],

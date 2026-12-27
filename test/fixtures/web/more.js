@@ -16,6 +16,9 @@ export const MORE_FAULTS = {
   'one option instead of three': ['controls', '/states'],
   'progress differs': ['controls', '/states'],
   'description lost': ['controls', '/states'],
+  'wrong filter marked': ['marks', '/filters'],
+  'no filter marked': ['marks', '/filters'],
+  'stuck on day': ['marks', '/week'],
   'debounced search broken': ['text', 'search'],
   'sync count wrong': ['text', 'sync'],
   'feed count wrong': ['text', 'feed'],
@@ -27,8 +30,9 @@ export const MORE_FAULTS = {
 
 /** The config that plays every page above; the honest port must pass it. */
 export const MORE = {
-  routes: ['/widgets', '/states', '/go', '/share', '/ticker'],
+  routes: ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker'],
   flows: {
+    'hover a link': ['open /filters', 'hover More'],
     'link named like an option': ['open /states', 'click M'],
     search: ['open /search', 'type Search = milk'],
     sync: ['open /sync'],
@@ -76,6 +80,30 @@ function states(fault, port) {
 <meter aria-label="Disk" min="0" max="10" value="6"></meter>`)
 }
 
+function filters(fault, port, week = false) {
+  const chosen = fault === 'no filter marked' ? '' : fault === 'wrong filter marked' ? 'Completed' : 'Active'
+  const bar = ['All', 'Active', 'Completed'].map((name) => {
+    const mark = name === chosen ? ' class="pick"' : ''
+    return port ? `<li><a href="#${name}"${mark}>${name}</a></li>` : `<li${mark}><a href="#${name}">${name}</a></li>`
+  }).join('')
+  const period = week && fault !== 'stuck on day' ? 'Week' : 'Day'
+  const buttons = ['Day', 'Week', 'Month'].map((name) => `<button${name === period ? ' class="pick"' : ''}>${name}</button>`).join(' ')
+  const style = port ? 'a { color: purple; text-decoration: none } .pick { text-decoration: underline }' : '.pick { border-bottom: 2px solid teal }'
+  return page('Filters', `<ul>${bar}</ul>
+<div>${buttons}</div>
+<div role="tablist"><button role="tab">List</button> <button role="tab" class="selected">Grid</button></div>
+<div><button style="background: navy; color: white">Save</button> <button>Cancel</button></div>
+<div><button>Edit</button> <button>Copy</button> <button style="color: red">Delete</button></div>
+<nav><a href="#a" id="focus">A</a> <a href="#b">B</a> <a href="#c">C</a></nav>
+<script>document.getElementById('focus').focus()</script>
+<nav><a href="#more">More</a> <a href="#news">News</a> <a href="#help">Help</a></nav>
+<nav><a href="#d" class="active" aria-disabled="true">D</a> <a href="#e">E</a> <a href="#f">F</a></nav>
+<nav><a href="#g" class="active" aria-current="page">G</a> <a href="#h">H</a> <a href="#i">I</a></nav>
+<div role="tablist"><button role="tab" class="selected" aria-selected="true">Up</button> <button role="tab">Down</button></div>
+<nav><a href="#j" class="active">J</a> <a href="#k" class="selected">K</a> <a href="#l">L</a></nav>`,
+  `<style>${style} .active { font-weight: bold } .selected { box-shadow: 0 2px blue } a:focus, a:hover { outline: 2px solid red }</style>`)
+}
+
 const search = (fault) => page('Search', `<label for="s">Search</label> <input id="s"> <p id="r">Type to search</p>
 <script>let t; s.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { r.textContent = '${fault === 'debounced search broken' ? 0 : 3} results for ' + s.value }, 600) })</script>`)
 
@@ -105,6 +133,8 @@ export function more(path, { port, fault, origin, res, state }) {
     '/widgets': () => widgets(fault),
     '/frame': () => page('Pay', `<h2>Card details</h2><p>Total: 10 USD</p><button>${fault === 'button in the frame renamed' ? 'Submit' : 'Pay'}</button>`),
     '/states': () => states(fault, port),
+    '/filters': () => filters(fault, port),
+    '/week': () => filters(fault, port, true),
     '/search': () => search(fault),
     '/sync': () => late('Sync', "new WebSocket('ws://' + location.host + '/ws')"),
     '/feed': () => late('Feed', "new EventSource('/events')"),

@@ -2,10 +2,20 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
+import { finishMarks } from '../src/play.js'
 import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { serve } from './fixtures/web/apps.js'
 
 const FLOW = 'add a todo'
+
+test('a button mark must move between screens, not just between layouts', () => {
+  const screen = (where, viewport, line) => ({
+    where, viewport, scheme: 'light', capture: { marks: [{ line, group: 'period' }, { line: 'Delete', group: 'actions' }] },
+  })
+  const screens = [screen('/', '390x844', 'Day'), screen('/week', '390x844', 'Week'), screen('/', '1024x768', 'Week')]
+  finishMarks(screens)
+  assert.deepEqual(screens.map((s) => s.capture.marks), [['Day'], ['Week'], []])
+})
 
 // The tests share only the recording, which each one copies: they run side by side.
 describe('record and check in headless Chrome', { skip, concurrency: true }, () => {
@@ -31,7 +41,7 @@ describe('record and check in headless Chrome', { skip, concurrency: true }, () 
 
   test('record keeps every screen, a lock and no unstable fields', () => {
     const rec = readJson(recorded, 'recording', 'recording.json')
-    assert.equal(rec.version, 2)
+    assert.equal(rec.version, 3)
     assert.equal(rec.screens.length, 7)
     assert.deepEqual(rec.unstable, [])
     const lock = readJson(recorded, 'recording', 'lock.json')

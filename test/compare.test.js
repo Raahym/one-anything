@@ -16,6 +16,23 @@ test('swapped lines are caught', () => {
   assert.equal(diffLists(['a', 'b', 'c'], ['b', 'a', 'c']).length, 2)
 })
 
+test('extra emphasis on the port is fine, but a changed or missing mark fails', () => {
+  const a = [screen({ marks: ['A'] })]
+  const diff = (marks) => compare(a, [screen({ marks })]).map((d) => [d.what, d.was, d.now])
+  assert.deepEqual(diff(['Extra', 'A']), [])
+  assert.deepEqual(diff(['B']), [['marks', 'A', 'B']])
+  assert.deepEqual(diff([]), [['marks', 'A', null]])
+})
+
+test('a mark in only one original run is unstable, even if it appeared second', () => {
+  const a = [screen({ marks: ['A'] })]
+  const b = [screen({ marks: ['Extra', 'A'] })]
+  for (const unstable of [unstableBetween(a, b), unstableBetween(b, a)]) {
+    assert.deepEqual(unstable.map((u) => [u.what, u.lines]), [['marks', ['Extra']]])
+    assert.deepEqual(compare(b, [screen({ marks: [] })], { unstable }).map((d) => d.was), ['A'])
+  }
+})
+
 test('the same screens give no differences', () => {
   const s = screen({ text: ['Hello'], links: ['"Home" → /'] })
   assert.deepEqual(compare([s], [structuredClone(s)]), [])

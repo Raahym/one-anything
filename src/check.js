@@ -53,7 +53,7 @@ export async function run(argv, io) {
   let port
   try {
     io.out(`Playing ${base}...\n`)
-    port = await play(browser, config, base, { only: opts.only, login, secrets: recording.secrets ?? [], env })
+    port = await play(browser, config, base, { only: opts.only, login, secrets: recording.secrets ?? [], recorded: recording.screens, env })
   } finally {
     if (!io.browser) await browser.close()
   }

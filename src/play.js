@@ -243,12 +243,34 @@ async function runJob(browser, job, base, clock, env) {
   return screens
 }
 
+// A differently styled button could just be Delete. A mark moving between the same
+// buttons is evidence of a choice. A port can restyle a recorded choice even in --only.
+export function finishMarks(screens, recorded = []) {
+  const first = new Map()
+  const moving = new Set()
+  const expected = new Set(recorded.flatMap((s) => s.capture.marks))
+  const key = (s, group) => `${s.viewport}\n${s.scheme}\n${group}`
+  for (const s of screens) {
+    for (const { group, line } of s.capture.marks ?? []) {
+      if (!group) continue
+      const id = key(s, group)
+      const seen = first.get(id)
+      if (!seen) first.set(id, { where: s.where, line })
+      else if (seen.where !== s.where && seen.line !== line) moving.add(id)
+    }
+  }
+  for (const s of screens) {
+    const keep = (m) => !m.group || moving.has(key(s, m.group)) || expected.has(m.line)
+    s.capture.marks = (s.capture.marks ?? []).filter(keep).map((m) => m.line)
+  }
+}
+
 /**
  * Play the plan against one app. Each route or flow runs in its own browser context.
  * `secrets` ({source, step} from a recording) fixes which typed text is masked; without it,
  * text typed into a password field is. `env` gets the browser and the secrets found.
  */
-export async function play(browser, config, base, { only, concurrency = 6, secrets, env = {}, login = loginSteps(config) } = {}) {
+export async function play(browser, config, base, { only, concurrency = 6, secrets, recorded, env = {}, login = loginSteps(config) } = {}) {
   env.browser ??= ''
   env.secrets ??= []
   const jobs = plan(config, only).map((job) => ({
@@ -281,5 +303,7 @@ export async function play(browser, config, base, { only, concurrency = 6, secre
       screen.capture = mask(screen.capture, values, login)
     })
   })
-  return results.flat()
+  const screens = results.flat()
+  finishMarks(screens, recorded)
+  return screens
 }

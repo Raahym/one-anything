@@ -8,7 +8,7 @@ import { loadConfig, loginSteps, parseOptions, parseStep } from './config.js'
 import { play, plan, shown } from './play.js'
 import { clean } from './capture.js'
 
-export const VERSION = 2
+export const VERSION = 3
 export const TOOL = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const LOCKED = ['routes', 'viewports', 'schemes', 'clock', 'flows', 'login']
 // What must be the same in both runs of the original, or the recording is not worth keeping.
@@ -134,8 +134,8 @@ export async function run(argv, io) {
   let second
   try {
     io.out(`Playing ${base} twice...\n`)
-    first = await play(browser, config, base, { only: opts.only, login, env })
-    second = await play(browser, config, base, { only: opts.only, login, env: {} })
+    first = await play(browser, config, base, { only: opts.only, login, recorded: previous?.screens, env })
+    second = await play(browser, config, base, { only: opts.only, login, recorded: previous?.screens, env: {} })
   } finally {
     if (!io.browser) await browser.close()
   }

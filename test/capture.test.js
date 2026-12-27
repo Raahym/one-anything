@@ -4,7 +4,7 @@ import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { MORE_FAULTS, part, serve } from './fixtures/web/apps.js'
 
 // Frames, slots, states, hit tests and origins. The timing, dialog and secret pages are in late.test.js.
-const SOURCES = ['/widgets', '/states', '/go', '/share', '/ticker', 'overlay', 'link named like an option']
+const SOURCES = ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'link named like an option']
 
 // The tests share only the recording, which each check copies: they run side by side.
 describe('what a screen captures, in headless Chrome', { skip, concurrency: true }, () => {
@@ -50,6 +50,23 @@ describe('what a screen captures, in headless Chrome', { skip, concurrency: true
       'progressbar "Upload" = "40"', 'meter "Disk" = "6"',
     ]) assert.ok(s.controls.includes(line), `${line} in ${JSON.stringify(s.controls)}`)
     assert.ok(s.links.includes('"States" → /states current="page"'), s.links)
+  })
+
+  test('marks name the choice, ignoring actions, focus, disabled, explicit and ambiguous states', () => {
+    const s = screen('/filters')
+    assert.equal(s.focus, 'link "A"')
+    assert.deepEqual(s.marks, [
+      'marked "Active" among "All", "Active", "Completed"',
+      'marked "Day" among "Day", "Week", "Month"',
+      'marked "Grid" among "List", "Grid"',
+    ])
+    assert.deepEqual(screen('hover a link › 2. hover More').marks, s.marks)
+  })
+
+  test('a mark that moved between buttons is still checked with --only', async () => {
+    assert.ok(screen('/week').marks.includes('marked "Week" among "Day", "Week", "Month"'))
+    const { code, out } = await h.call(h.copy(recorded, base), 'check', '--only', '/week')
+    assert.equal(code, 0, out)
   })
 
   // Finding 9: the browser's own hit test; pointer-events: none and a label's parts are fine.

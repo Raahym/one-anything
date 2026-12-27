@@ -36,7 +36,7 @@ describe('check: what it refuses and how it reports a part', { skip, concurrency
     const dir = copy()
     const file = join(dir, 'recording', 'recording.json')
     const rec = readJson(file)
-    rec.version = 1
+    rec.version = 2
     writeFileSync(file, JSON.stringify(rec))
     const lock = readJson(dir, 'recording', 'lock.json')
     lock.files['recording.json'] = createHash('sha256').update(readFileSync(file)).digest('hex')
