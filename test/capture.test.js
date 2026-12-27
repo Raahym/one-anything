@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
+import { prepare } from '../src/capture.js'
 import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { MORE_FAULTS, part, serve } from './fixtures/web/apps.js'
 
 // Frames, slots, states, hit tests and origins. The timing, dialog and secret pages are in late.test.js.
 const SOURCES = ['/widgets', '/states', '/filters', '/week', '/marks', '/spaces', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'a name with a gap', 'link named like an option']
+
+test('a request of a page that was left does not hold up the next page', async () => {
+  const on = new Map()
+  const page = {
+    on: (method, fn) => on.set(method, [...(on.get(method) ?? []), fn]),
+    send: async (method) => (method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'main' } } } : {}),
+  }
+  const t = await prepare(page, { viewport: { width: 390, height: 844 }, scheme: 'light', origin: 'http://localhost' })
+  const emit = (method, params) => { for (const fn of on.get(method)) fn(params) }
+  const request = (requestId, loaderId) => emit('Network.requestWillBeSent', { requestId, loaderId, type: 'Fetch', request: { url: 'http://localhost/' } })
+  request('old', 'first page') // Chrome never says how it ended
+  request('document', 'second page')
+  emit('Page.frameNavigated', { frame: { id: 'inner', parentId: 'main', loaderId: 'other' } })
+  assert.deepEqual([...t.inflight.keys()], ['old', 'document'])
+  emit('Page.frameNavigated', { frame: { id: 'main', loaderId: 'second page' } })
+  assert.deepEqual([...t.inflight.keys()], ['document'])
+})
 
 // The tests share only the recording, which each check copies: they run side by side.
 describe('what a screen captures, in headless Chrome', { skip, concurrency: true }, () => {

@@ -212,7 +212,7 @@ export const visiblePassword = (page) => evaluate(page, `(${hasPassword})()`)
 
 /** Set up a fresh page: emulation, the init script, and listeners for status, errors, dialogs and requests. */
 export async function prepare(page, { clock, viewport, scheme, origin }) {
-  const t = { inflight: new Set(), urls: new Map(), lastNet: Date.now(), status: null, docPath: null, loaded: true, errors: [], console: [], dialogs: [], failed: new Set() }
+  const t = { inflight: new Map(), urls: new Map(), lastNet: Date.now(), status: null, docPath: null, loaded: true, errors: [], console: [], dialogs: [], failed: new Set() }
   const local = (url) => { try { return new URL(url).origin === origin } catch { return false } }
   const pathOf = (url) => { const u = new URL(url); return u.pathname + u.search }
   const active = () => { t.lastNet = Date.now() }
@@ -220,7 +220,7 @@ export async function prepare(page, { clock, viewport, scheme, origin }) {
   page.on('Network.requestWillBeSent', (p) => {
     // "Other" is the browser's own fetching, such as the favicon.
     if (p.type === 'Other' || !/^https?:/.test(p.request.url)) return
-    t.inflight.add(p.requestId) // an event stream counts until it answers, then by its messages
+    t.inflight.set(p.requestId, p.loaderId) // an event stream counts until it answers, then by its messages
     if (p.type !== 'EventSource') t.urls.set(p.requestId, p.request.url)
     active()
   })
@@ -231,7 +231,7 @@ export async function prepare(page, { clock, viewport, scheme, origin }) {
     if (!p.canceled && url && local(url)) t.failed.add(`failed ${pathOf(url)}`)
   })
   // A socket counts as a request until its handshake is answered; after that its frames are activity.
-  page.on('Network.webSocketCreated', (p) => { t.inflight.add(p.requestId); active() })
+  page.on('Network.webSocketCreated', (p) => { t.inflight.set(p.requestId); active() })
   for (const event of ['webSocketHandshakeResponseReceived', 'webSocketClosed']) page.on(`Network.${event}`, done)
   for (const event of ['webSocketFrameReceived', 'eventSourceMessageReceived']) page.on(`Network.${event}`, active)
   page.on('Network.responseReceived', (p) => {
@@ -240,6 +240,11 @@ export async function prepare(page, { clock, viewport, scheme, origin }) {
       t.status = p.response.status
       t.docPath = new URL(p.response.url).pathname
     } else if (p.type !== 'Other' && p.response.status >= 400 && local(p.response.url)) t.failed.add(`${p.response.status} ${pathOf(p.response.url)}`)
+  })
+  // Chrome does not always report the end of a request whose page was left. Only the new page's count.
+  page.on('Page.frameNavigated', ({ frame }) => {
+    if (frame.parentId) return
+    for (const [id, loader] of t.inflight) if (loader !== frame.loaderId) t.inflight.delete(id)
   })
   page.on('Page.frameStartedLoading', (p) => { if (p.frameId === t.frameId) t.loaded = false })
   page.on('Page.frameStoppedLoading', (p) => { if (p.frameId === t.frameId) t.loaded = true })
