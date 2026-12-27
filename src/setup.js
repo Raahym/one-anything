@@ -18,8 +18,12 @@ const NAME = 'one-anything'
 const BIN = fileURLToPath(new URL('../bin/one-anything.js', import.meta.url))
 const SKILL = fileURLToPath(new URL('../skills/one-anything/SKILL.md', import.meta.url))
 
-/** The command every client runs. Not on npm yet, so it is this checkout's bin. */
-export const server = () => ({ command: 'node', args: [BIN, 'mcp'] })
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+
+/** The command every client runs: this checkout's bin, or, from npx's cache (which npm may clear), npx with this version's tag. */
+export const server = (bin = BIN) => /[\\/]_npx[\\/]/.test(bin)
+  ? { command: 'npx', args: ['-y', `github:fatihuzuntas/one-anything#v${VERSION}`, 'mcp'] }
+  : { command: 'node', args: [bin, 'mcp'] }
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -74,7 +78,7 @@ export async function run(argv, io) {
   const changes = groups.flatMap(([, list]) => list).filter((c) => c.text !== undefined)
   const conflicts = groups.flatMap(([, list]) => list).filter((c) => c.conflict)
 
-  const lines = [`Project: ${root}`, `Server command: node ${BIN} mcp`, '']
+  const lines = [`Project: ${root}`, `Server command: ${entry.command} ${entry.args.join(' ')}`, '']
   for (const [name, list] of groups) {
     lines.push(name)
     for (const c of list) lines.push(`  ${c.action.padEnd(9)} ${c.file}  (${c.note})`)

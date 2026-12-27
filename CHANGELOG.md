@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 (2026-12-27)
+
+The first release.
+
+- `scan` reads an Expo, Next.js, Vite or other React app without running it, and lists what One's docs have for each route, package and component.
+- `record` and `check` play the original and the port the same way in headless Chrome and list every difference.
+- `report` writes the last check as one HTML file.
+- `mcp` and `setup` let a coding agent run the loop. The agent cannot edit the recording or accept a difference.
+- Two example ports with their recordings: TodoMVC (138 screens) and Notes (54 screens).
+
+Known limits: only the web build is checked, not native builds. Looks are not compared. Pages behind a login and Windows are not supported yet.

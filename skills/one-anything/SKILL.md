@@ -8,7 +8,7 @@ description: Port a React app (Expo, Next.js, Vite) to One and prove the port be
 one-anything plays the original and the port the same way in headless Chrome and lists every
 place they differ. It does not translate code: you write the port, it holds you to the original.
 Use the MCP tools `scan`, `record`, `check` and `differences` (each takes the absolute `dir`).
-Without the MCP server, run `node <checkout>/bin/one-anything.js <command> -C <dir>` instead.
+Without the MCP server, run `npx -y github:fatihuzuntas/one-anything <command> -C <dir>` instead.
 
 ## Rules
 

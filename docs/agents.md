@@ -6,8 +6,8 @@ an MCP server with the tools, and a skill that says how to use them.
 ## Set it up
 
 ```sh
-node one-anything/bin/one-anything.js setup -C path/to/project           # list what would change
-node one-anything/bin/one-anything.js setup -C path/to/project --write   # change it
+npx github:fatihuzuntas/one-anything setup -C path/to/project           # list what would change
+npx github:fatihuzuntas/one-anything setup -C path/to/project --write   # change it
 ```
 
 | client | what setup does |
@@ -20,9 +20,10 @@ node one-anything/bin/one-anything.js setup -C path/to/project --write   # chang
 not valid JSON, and then writes nothing at all. A skill file that differs from this version is kept
 unless you pass `--force`. Running it again changes nothing.
 
-one-anything is not on npm yet, so the registered command is `node` with the absolute path of this
-checkout's `bin/one-anything.js`. Move the checkout, and run setup again. `node` must be on the
-PATH the client sees. Claude Code asks you to approve a server from `.mcp.json` the first time.
+Run through `npx`, setup registers `npx -y github:fatihuzuntas/one-anything#v<version> mcp`, with the
+tag of the version that ran it. Run from a clone, it registers `node` with the absolute path of that
+clone's `bin/one-anything.js`; move the clone, and run setup again. `npx` and `git`, or `node`, must
+be on the PATH the client sees. Claude Code asks you to approve a server from `.mcp.json` the first time.
 
 ## The MCP server
 

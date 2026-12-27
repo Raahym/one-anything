@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { main } from '../src/cli.js'
+import { server } from '../src/setup.js'
 
 const BIN = new URL('../bin/one-anything.js', import.meta.url).pathname
 const SKILL = readFileSync(new URL('../skills/one-anything/SKILL.md', import.meta.url), 'utf8')
@@ -28,6 +29,12 @@ test('the default is a dry run that lists every file and writes none', async () 
   assert.match(out, /Dry run: nothing written\. Run with --write to change 3 files\./)
   assert.ok(out.includes(`[mcp_servers.one-anything]\n  command = "node"\n  args = [${JSON.stringify(BIN)}, "mcp"]`), out)
   assert.deepEqual(readdirSync(dir), [])
+})
+
+test('run through npx, it registers the tagged version and not a path in the npx cache', () => {
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const entry = server('/home/me/.npm/_npx/1a2b/node_modules/one-anything/bin/one-anything.js')
+  assert.deepEqual(entry, { command: 'npx', args: ['-y', `github:fatihuzuntas/one-anything#v${version}`, 'mcp'] })
 })
 
 test('--write creates the files, and a second run changes nothing', async () => {

@@ -31,11 +31,7 @@ Measured on 2026-12-27 with One 3.26.3 on an Apple silicon Mac. A pass covers th
 
 ## Check a port
 
-Not on npm yet, so run it from a clone. It needs Node 22.13 or later and Chrome, Chromium or Edge. There is nothing to install.
-
-```sh
-git clone https://github.com/fatihuzuntas/one-anything
-```
+You need Node 22.13 or later, git, and Chrome, Chromium or Edge. `npx` runs it straight from GitHub; it is not on npm yet.
 
 Serve the original and the port, and write down what to do in `one-anything.json`. Targets are the names people see, so one step works in both apps:
 
@@ -51,9 +47,9 @@ Serve the original and the port, and write down what to do in `one-anything.json
 ```
 
 ```sh
-node one-anything/bin/one-anything.js record   # play the original
-node one-anything/bin/one-anything.js check    # play the port and compare; exits 1 on a difference
-node one-anything/bin/one-anything.js report   # one HTML file with everything
+npx github:fatihuzuntas/one-anything record   # play the original
+npx github:fatihuzuntas/one-anything check    # play the port and compare; exits 1 on a difference
+npx github:fatihuzuntas/one-anything report   # one HTML file with everything
 ```
 
 ```text
@@ -70,7 +66,7 @@ It compares status codes, redirects, titles, visible text, headings, links, cont
 An agent can write the port and hold itself to the original. `setup` registers an MCP server (`scan`, `record`, `check`, `differences`) and a skill for Claude Code and Cursor, and prints the lines for Codex. Without `--write` it only lists what it would change.
 
 ```sh
-node one-anything/bin/one-anything.js setup -C path/to/project --write
+npx github:fatihuzuntas/one-anything setup -C path/to/project --write
 ```
 
 The agent has no tool to edit the recording or to accept a difference: that stays your decision. [Agent guide](docs/agents.md)
@@ -80,7 +76,7 @@ The agent has no tool to edit the recording or to accept a difference: that stay
 Before you port, see what is ahead. `scan` reads the app without running any of its code.
 
 ```sh
-node one-anything/bin/one-anything.js scan path/to/your/app
+npx github:fatihuzuntas/one-anything scan path/to/your/app
 ```
 
 Part of what it says about [Next.js Commerce](https://github.com/vercel/commerce):
