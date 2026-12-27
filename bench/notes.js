@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Measures the Notes app in four frameworks. Usage: node bench/notes.js [build] [page] [server]. Results go to bench/results.json.
+// Measures the Notes app in four frameworks. Usage: node bench/notes.js [build] [page] [server] [start] [edit]. Results go to bench/results.json.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { cpus, release } from 'node:os'
@@ -13,11 +13,11 @@ const ONE = process.env.ONE_BIN ?? 'one'
 const env = { ...process.env, NODE_ENV: 'production', CI: '1', EXPO_NO_TELEMETRY: '1', NEXT_TELEMETRY_DISABLED: '1' }
 // The servers are started without npm, whose own memory would count against them.
 const APPS = [
-  { name: 'One', dir: 'one', port: 4378, build: [ONE, 'build'], made: ['dist', '.one'], serve: [ONE, 'serve', '--port', '4378'] },
-  { name: 'Next.js', dir: 'next', port: 4382, build: ['npm', 'run', 'build'], made: ['.next'], serve: ['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '4382'] },
-  { name: 'React Router', dir: 'react-router', port: 4383, build: ['npm', 'run', 'build'], made: ['build', 'node_modules/.vite', '.react-router'], serve: ['node', 'node_modules/@react-router/serve/bin.cjs', './build/server/index.js'], env: { HOST: '127.0.0.1', PORT: '4383' } },
+  { name: 'One', dir: 'one', port: 4378, home: 'routes/index.web.tsx', dev: [ONE, 'dev', '--port', '4378'], build: [ONE, 'build'], made: ['dist', '.one'], serve: [ONE, 'serve', '--port', '4378'] },
+  { name: 'Next.js', dir: 'next', port: 4382, home: 'app/home.tsx', dev: ['node', 'node_modules/next/dist/bin/next', 'dev', '-H', '127.0.0.1', '-p', '4382'], build: ['npm', 'run', 'build'], made: ['.next'], serve: ['node', 'node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', '4382'] },
+  { name: 'React Router', dir: 'react-router', port: 4383, home: 'app/routes/home.tsx', dev: ['node', 'node_modules/@react-router/dev/bin.cjs', 'dev', '--host', '127.0.0.1', '--port', '4383'], build: ['npm', 'run', 'build'], made: ['build', 'node_modules/.vite', '.react-router'], serve: ['node', 'node_modules/@react-router/serve/bin.cjs', './build/server/index.js'], env: { HOST: '127.0.0.1', PORT: '4383' } },
   // Its own preview server: Expo documents it for local testing, so its speed is not measured.
-  { name: 'Expo', dir: 'expo', port: 4379, build: ['npx', 'expo', 'export', '-p', 'web', '--clear'], made: ['dist'], serve: ['npx', 'expo', 'serve', '--port', '4379'], preview: true },
+  { name: 'Expo', dir: 'expo', port: 4379, home: 'app/index.tsx', dev: ['node', 'node_modules/expo/bin/cli', 'start', '--web', '--port', '4379'], build: ['npx', 'expo', 'export', '-p', 'web', '--clear'], made: ['dist'], serve: ['npx', 'expo', 'serve', '--port', '4379'], preview: true },
 ]
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
 const sorted = (list) => [...list].sort((a, b) => a - b)
@@ -41,14 +41,16 @@ function family(pid) {
 const running = new Set()
 process.on('exit', () => { for (const stop of running) stop() })
 
-async function serve(app) {
+async function serve(app, dev = false) {
   await fetch(`http://127.0.0.1:${app.port}/`).then(() => { throw new Error(`Port ${app.port} is in use. Stop what runs there first.`) }, () => {})
-  const proc = spawn(app.serve[0], app.serve.slice(1), { cwd: HERE + app.dir, env: { ...env, HOST: '127.0.0.1', ...app.env }, stdio: 'ignore', detached: true })
+  const command = dev ? app.dev : app.serve
+  const begin = performance.now()
+  const proc = spawn(command[0], command.slice(1), { cwd: HERE + app.dir, env: { ...env, ...(dev && { NODE_ENV: 'development', CI: '', BROWSER: 'none' }), HOST: '127.0.0.1', ...app.env }, stdio: 'ignore', detached: true })
   const stop = () => { running.delete(stop); try { process.kill(-proc.pid, 'SIGKILL') } catch {} }
   running.add(stop)
-  for (let i = 0; i < 300; i++) {
-    if (await fetch(`http://127.0.0.1:${app.port}/note/1`).then((r) => r.ok, () => false)) return { pid: proc.pid, stop }
-    await sleep(100)
+  while (performance.now() - begin < 30_000) {
+    if (await fetch(`http://localhost:${app.port}/note/1`).then(async (r) => r.ok && (await r.text()) !== '', () => false)) return { pid: proc.pid, stop, ready: performance.now() - begin }
+    await sleep(5)
   }
   stop()
   throw new Error(`${app.name} did not answer on port ${app.port} within 30 s`)
@@ -170,9 +172,75 @@ async function server(rounds = 3, ms = 6000) {
   return Object.fromEntries(Object.entries(runs).map(([name, { wrong, ...rest }]) => [name, { ...Object.fromEntries(Object.entries(rest).map(([key, list]) => [key, spread(list, key === 'cpuMs' ? 3 : 1)])), wrong }]))
 }
 
-const phases = { build, page, server }
+/** From starting the production server to its first rendered page. */
+async function start(rounds = 10) {
+  const times = {}
+  for (let i = 0; i < rounds; i++) {
+    for (const app of shuffled(APPS.filter((one) => !one.preview))) {
+      const { ready, stop } = await serve(app)
+      stop();
+      (times[app.name] ??= []).push(ready)
+      await sleep(300)
+    }
+  }
+  return Object.fromEntries(Object.entries(times).map(([name, list]) => [name, { ms: spread(list, 0) }]))
+}
+
+/** Development: from starting the server with no cache to its first page, and from saving a file to seeing the change. */
+async function edit(rounds = 12) {
+  const results = {}
+  for (const app of APPS) {
+    const file = `${HERE}${app.dir}/${app.home}`
+    const source = readFileSync(file, 'utf8')
+    const title = (text) => source.replace(/>Notes<\/(h1|Text)>/, `>${text}</$1>`)
+    if (title('x') === source) throw new Error(`${file} has no title to edit`)
+    const starts = []
+    for (let i = 0; i < 3; i++) {
+      for (const path of app.made) rmSync(`${HERE}${app.dir}/${path}`, { recursive: true, force: true })
+      const { ready, stop } = await serve(app, true)
+      stop()
+      starts.push(ready)
+      await sleep(500)
+    }
+    const { stop } = await serve(app, true)
+    const browser = await launch()
+    const saves = []
+    let kept = true
+    try {
+      const page = await browser.newPage()
+      const value = async (expression) => (await page.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value
+      await page.send('Page.enable')
+      await page.send('Page.navigate', { url: `http://localhost:${app.port}/` })
+      for (let i = 0; !(await value(`!!document.querySelector('[aria-label="Done: Buy milk"]')`).catch(() => false)); i++) { if (i > 1500) throw new Error(`${app.name}: the page never became usable`); await sleep(20) }
+      await sleep(2000)
+      // Typed text survives a hot update and is lost by a reload.
+      await value(`document.querySelector('[aria-label="New note"]').focus()`)
+      await page.send('Input.insertText', { text: 'draft' })
+      for (let i = 0; i < rounds; i++) {
+        const text = `Notes ${i}`
+        await value(`window.__seen = 0; new MutationObserver((_, o) => { if ([...document.querySelectorAll('h1,[role=heading]')].some((h) => h.textContent === ${JSON.stringify(text)})) { o.disconnect(); requestAnimationFrame(() => { window.__seen = Date.now() + (performance.now() % 1) }) } }).observe(document, { subtree: true, childList: true, characterData: true }), 1`)
+        const saved = Date.now()
+        writeFileSync(file, title(text))
+        let seen = 0
+        for (let n = 0; !seen; n++) { if (n > 1500) throw new Error(`${app.name}: the edit never showed`); await sleep(5); seen = await value('window.__seen ?? 0').catch(() => 0) }
+        saves.push(seen - saved)
+        await sleep(400)
+      }
+      kept = (await value(`document.querySelector('[aria-label="New note"]').value`)) === 'draft'
+    } finally {
+      writeFileSync(file, source)
+      await browser.close()
+      stop()
+    }
+    results[app.name] = { devStartMs: spread(starts, 0), saveMs: spread(saves.slice(2), 0), stateKept: kept } // the first two saves warm it up
+    await sleep(500)
+  }
+  return results
+}
+
+const phases = { build, page, server, start, edit }
 const asked = process.argv.slice(2)
-if (asked.some((name) => !phases[name])) { console.error('Usage: node bench/notes.js [build] [page] [server]'); process.exit(2) }
+if (asked.some((name) => !phases[name])) { console.error('Usage: node bench/notes.js [build] [page] [server] [start] [edit]'); process.exit(2) }
 const results = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : {}
 results.machine = { cpu: cpus()[0].model, cores: cpus().length, os: `${process.platform} ${release()}`, node: process.version, one: execFileSync(ONE, ['--version']).toString().trim() }
 for (const name of asked.length ? asked : Object.keys(phases)) {

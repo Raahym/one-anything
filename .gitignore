@@ -9,3 +9,5 @@ dist/
 .next/
 .expo/
 examples/notes/react-router/build/
+# Next.js writes these while it runs.
+examples/notes/next/AGENTS.md

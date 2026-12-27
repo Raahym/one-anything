@@ -450,5 +450,82 @@
       },
       "wrong": 0
     }
+  },
+  "start": {
+    "One": {
+      "ms": {
+        "median": 95,
+        "low": 60,
+        "high": 98
+      }
+    },
+    "Next.js": {
+      "ms": {
+        "median": 292,
+        "low": 283,
+        "high": 375
+      }
+    },
+    "React Router": {
+      "ms": {
+        "median": 188,
+        "low": 185,
+        "high": 256
+      }
+    }
+  },
+  "edit": {
+    "One": {
+      "devStartMs": {
+        "median": 721,
+        "low": 675,
+        "high": 726
+      },
+      "saveMs": {
+        "median": 36,
+        "low": 29,
+        "high": 42
+      },
+      "stateKept": true
+    },
+    "Next.js": {
+      "devStartMs": {
+        "median": 1418,
+        "low": 1416,
+        "high": 1420
+      },
+      "saveMs": {
+        "median": 41,
+        "low": 38,
+        "high": 47
+      },
+      "stateKept": true
+    },
+    "React Router": {
+      "devStartMs": {
+        "median": 674,
+        "low": 670,
+        "high": 676
+      },
+      "saveMs": {
+        "median": 104,
+        "low": 86,
+        "high": 110
+      },
+      "stateKept": true
+    },
+    "Expo": {
+      "devStartMs": {
+        "median": 1434,
+        "low": 1408,
+        "high": 5096
+      },
+      "saveMs": {
+        "median": 161,
+        "low": 132,
+        "high": 190
+      },
+      "stateKept": true
+    }
   }
 }

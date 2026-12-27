@@ -20,13 +20,14 @@ Both differences come from the framework, not from the app, so we left them in.
 
 ## Server
 
-Every request asks for a different `/note/<id>`, so nothing is answered from a cache, and every answer is checked. One server process, 48 connections for 6 seconds after a warm-up, median of 3 runs. Higher is better in the first row, lower in the rest.
+Every request asks for a different `/note/<id>`, so nothing is answered from a cache, and every answer is checked. One server process, 48 connections for 6 seconds after a warm-up, median of 3 runs. Higher is better in the first row, lower in the rest. The start is measured on its own, median of 10.
 
 | | One | React Router | Next.js | Expo |
 | --- | ---: | ---: | ---: | ---: |
 | Pages per second | 11,797 | 5,034 | 1,444 | – |
 | Median answer, ms | 3.8 | 9.1 | 33.7 | – |
 | 99th percentile, ms | 8.1 | 16.4 | 49.1 | – |
+| Start to first page, ms | 95 | 188 | 292 | – |
 | CPU per page, ms | 0.09 | 0.25 | 0.99 | – |
 | Memory at rest, MB | 44 | 91 | 103 | – |
 | Memory after the load, MB | 155 | 346 | 436 | – |
@@ -70,9 +71,19 @@ Production build with the output and caches deleted first, median of 3.
 
 `next build` also checks types; the others do not. For One the tools are a single program, for the rest `node_modules`.
 
+## Development
+
+From starting the development server, with no cache, to its first page: median of 3. From saving a file to seeing the change in Chrome: median of 10 saves after two to warm up. Text typed into the page survived every save in all four.
+
+| | One | React Router | Next.js | Expo |
+| --- | ---: | ---: | ---: | ---: |
+| Start to first page, ms | 721 | 674 | 1,418 | 1,434 |
+| Save to screen, ms | 36 | 104 | 41 | 161 |
+| Packages in `node_modules` | 0 | 215 | 93 | 593 |
+
 ## Not measured
 
-Native apps, development speed, large apps, data loading, streaming, and more than one server process.
+Phones, large apps, data loading, streaming, and more than one server process.
 
 ## Run it yourself
 
@@ -80,7 +91,7 @@ Measured on 2026-12-27: Apple M1, macOS, Node 24.13.1, Chrome 159.0.8154.113, On
 
 ```sh
 for app in expo next react-router; do (cd examples/notes/$app && npm ci); done
-node bench/notes.js   # needs the One CLI on the PATH; about 8 minutes, leave the computer alone
+node bench/notes.js   # needs the One CLI on the PATH; about 10 minutes, leave the computer alone
 ```
 
 Something unfair to a framework? [Open an issue](https://github.com/fatihuzuntas/one-anything/issues) or send a fix.
