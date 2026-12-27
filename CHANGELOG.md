@@ -4,6 +4,7 @@
 
 - `record` and `check` can sign in before each route and flow. Set `login` in one-anything.json and supply values through environment variables. Signed-in runs mask those values and omit screenshots.
 - `check` reports a missing or changed selection in `marks` when styling alone identifies a link, filter or tab. The design can change. Run `one-anything record` again for older recordings.
+- A page that is left while a request is still open no longer holds up the next one for ten seconds.
 - Names keep their spaces on server-rendered React pages. Chrome drops the space in `All<!-- --> <span>7</span>`, so a correct port was reported as different.
 
 ## 0.1.0 (2026-12-27)
