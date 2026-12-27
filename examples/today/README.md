@@ -12,4 +12,4 @@ node ../../bin/one-anything.js record && node ../../bin/one-anything.js check   
 
 - `/task/[id]` is rendered per request (`+ssr`), because a task you add in the browser has an address that no build could know.
 - The only accepted difference: One answers 404 for a page that does not exist. The original is one static page, so its server answers 200.
-- Use the code of the next release for this check. This port found a mistake in one-anything itself. Server-rendered React puts a comment between two texts, Chrome then drops the space from the button's name, and `check` blamed the port for "All7". The next release reads the name as "All 7".
+- This port found a mistake in one-anything itself. Server-rendered React puts a comment between two texts, Chrome then drops the space from the button's name, and `check` blamed the port for "All7". It now reads the name as "All 7".

@@ -64,7 +64,7 @@ Add, finish, filter, delete, come back. On a phone and a tablet, light and dark.
 </tr>
 </table>
 
-<p align="center"><sub>Three screens of <a href="examples/today">Today</a>, a React app and its port to One. </sub></p>
+<p align="center"><sub>Three screens of <a href="examples/today">Today</a>, a React app and its port to One. The check says they are the same.</sub></p>
 
 ## Start
 
@@ -102,6 +102,7 @@ npx github:fatihuzuntas/one-anything report   # one HTML file with everything
 | --- | --- |
 | **What people read** | visible text, headings, image descriptions, titles, language |
 | **What people use** | links and where they go, buttons, fields, their values and states, focus |
+| **What is selected** | which tab or filter stands out, even when only its style says so |
 | **What goes wrong** | errors, failed requests, wrong status codes, redirects, sideways scrolling |
 
 The original is played twice, and what differs between those two runs is not held against the port. A difference you want is accepted in the config, with a reason that the report shows.
@@ -109,6 +110,7 @@ The original is played twice, and what differs between those two runs is not hel
 | Your question | Answer |
 | --- | --- |
 | Can the port look different? | Yes. Words, links, controls and navigation may not change without you saying so. |
+| Can it sign in? | Yes. Write the steps under `login` and keep the password in an environment variable. It never reaches the recording or the report. [How](docs/how-it-works.md#pages-behind-a-login) |
 | Does the original have to be React? | No. Anything Chrome can open works. |
 | Does the port have to be One? | No. `scan` knows only One, but `check` compares any two web apps. |
 | Does it send anything anywhere? | No. No account, no telemetry, no dependencies. |
@@ -118,10 +120,11 @@ The original is played twice, and what differs between those two runs is not hel
 | Original | Port | Screens | Result |
 | --- | --- | ---: | --- |
 | [TodoMVC React](https://github.com/tastejs/todomvc/tree/master/examples/react), by the TodoMVC team | [examples/todomvc](examples/todomvc) | 138 | the same, one accepted difference: a request for a missing file |
+| [Today](examples/today), Vite and React Router | [examples/today](examples/today) | 228 | the same, one accepted difference: One answers 404 for a missing page, the original 200 |
 | [Notes](examples/notes), Expo Router | [examples/notes](examples/notes) | 54 | the same, after fixing what it found |
 
 - **It found real mistakes.** The first Notes port kept the cursor in the field after Enter, where React Native's `TextInput` leaves it. We had not noticed.
-- **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One more needed a flow that finished only some of the todos. The last marks the wrong filter as selected, which only changes how it looks: [issue 9](https://github.com/fatihuzuntas/one-anything/issues/9).
+- **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One more needed a flow that finished only some of the todos. The last marked the wrong filter, which only changes how it looks; `check` now compares that too.
 
 ## Let a coding agent do it
 
@@ -186,7 +189,6 @@ Each route and flow runs in its own fresh browser context, with a fixed clock, t
 
 - **It plays only what you list.** Routes and steps that were never played can still differ. A pass says so.
 - **It checks the web build.** iOS, Android and desktop builds are not run yet: [issue 6](https://github.com/fatihuzuntas/one-anything/issues/6).
-- **Pages behind a login** cannot be recorded yet: [issue 7](https://github.com/fatihuzuntas/one-anything/issues/7).
 - **It does not judge the look.** The report puts the screenshots side by side for you.
 - **Tested on macOS and Linux,** with Node 22 and 24. Windows has not been tried: [issue 8](https://github.com/fatihuzuntas/one-anything/issues/8).
 
