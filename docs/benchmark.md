@@ -81,9 +81,36 @@ From starting the development server, with no cache, to its first page: median o
 | Save to screen, ms | 36 | 104 | 41 | 161 |
 | Packages in `node_modules` | 0 | 215 | 93 | 593 |
 
+## A native window
+
+One also builds Mac apps. [Blood](https://github.com/anomalyco/blood) is a new compiled language with its own UI toolkit, so it is a hard opponent: no JavaScript at all. We wrote [Blood's own checklist example](https://github.com/anomalyco/blood/tree/v0.0.25) again [in One](../examples/checklist/one), with the same window, rows, switches and button. This is one tiny window, and Blood is pre-alpha.
+
+Started in turn; medians of 10 rounds on the M1 and 15 on the virtual Mac, after one to warm up. Idle CPU is read for 2 seconds on the M1 and 5 on the virtual Mac. Lower is better.
+
+| | One | Blood |
+| --- | ---: | ---: |
+| **M1, screen locked, window behind the lock** | | |
+| Start to window, ms | 163 | 169 |
+| CPU while idle | 0.11% | 1.38% |
+| Wakeups per second while idle | 2.5 | 58 |
+| Memory, MB | 29.2 | 33.3 |
+| **GitHub's virtual M1, window in front** | | |
+| Start to window, ms | 423 | 649 |
+| CPU while idle | 0.91% | 1.71% |
+| Memory, MB | 29.6 | 26.4 |
+| **Build and size** | | |
+| Release build from nothing, seconds | 12.1 | 2.8 |
+| App on disk, MB | 77 | 1.4 |
+| Download, zipped, MB | 33.6 | 0.6 |
+
+- One rests better: it does less while nothing happens, on both machines.
+- The start is a tie on the M1. Memory goes one way on one machine and the other way on the other, so call that a tie too.
+- Blood builds four times faster and its app is over 50 times smaller. One's app carries a JavaScript engine and React.
+- Blood builds a bare program; we put it in an `.app` so macOS treats both alike.
+
 ## Not measured
 
-Phones, large apps, data loading, streaming, and more than one server process.
+Phones, large apps, a native window while it is used, data loading, streaming, and more than one server process.
 
 ## Run it yourself
 
@@ -93,5 +120,7 @@ Measured on 2026-12-27: Apple M1, macOS, Node 24.13.1, Chrome 159.0.8154.113, On
 for app in expo next react-router; do (cd examples/notes/$app && npm ci); done
 node bench/notes.js   # needs the One CLI on the PATH; about 10 minutes, leave the computer alone
 ```
+
+The native window: run the [native-bench](../.github/workflows/native-bench.yml) workflow, or `bench/native/run.sh One=<program> Blood=<program>` on a Mac. Every round: [bench/native/results](../bench/native/results).
 
 Something unfair to a framework? [Open an issue](https://github.com/fatihuzuntas/one-anything/issues) or send a fix.

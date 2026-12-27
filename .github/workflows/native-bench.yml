@@ -1,0 +1,51 @@
+name: native-bench
+# One and Blood, the same window. Run by hand: docs/benchmark.md#a-native-window
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: xcode-27
+    env: { DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer }
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: sw_vers; xcodebuild -version; sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+      - name: Tools
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          curl -fsSL https://onestack.dev/install.sh -o /tmp/install.sh
+          ONE_VERSION=3.26.3 sh /tmp/install.sh
+          mkdir -p /tmp/blood && cd /tmp/blood
+          gh release download v0.0.25 -R anomalyco/blood -p blood-0.0.25-macos-arm64.tar.gz -p SHA256SUMS.txt
+          grep macos-arm64 SHA256SUMS.txt | shasum -a 256 -c -
+          tar xzf blood-0.0.25-macos-arm64.tar.gz
+          git clone -q --depth 1 -b v0.0.25 https://github.com/anomalyco/blood src
+          printf '%s\n' "$HOME/.local/bin" /tmp/blood >> "$GITHUB_PATH"
+      - name: Build
+        run: |
+          (cd examples/checklist/one && one --version && one build --target macos --outdir /tmp/one-out)
+          (cd /tmp/blood/src && blood --version && blood build ui.checklist.main --release -o /tmp/blood-checklist)
+          (cd examples/checklist/one && rm -rf .one /tmp/one-out && echo "one build" && /usr/bin/time -p one build --target macos --outdir /tmp/one-out)
+          (cd /tmp/blood/src && rm -f /tmp/blood-checklist && blood cache clear >/dev/null 2>&1 || true; cd /tmp/blood/src; echo "blood build" && /usr/bin/time -p blood build ui.checklist.main --release -o /tmp/blood-checklist)
+          APP=/tmp/one-out/macos/Checklist.app
+          du -sk $APP /tmp/blood-checklist; du -k $APP/Contents/MacOS/* ; (cd /tmp && zip -qr9 one.zip one-out/macos/Checklist.app && zip -q9 blood.zip blood-checklist && ls -l one.zip blood.zip)
+      - name: Measure
+        run: |
+          BIN=/tmp/one-out/macos/Checklist.app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw /tmp/one-out/macos/Checklist.app/Contents/Info.plist)
+          B=/tmp/Blood.app/Contents; mkdir -p $B/MacOS; cp /tmp/blood-checklist $B/MacOS/blood
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>blood</string><key>CFBundleIdentifier</key><string>dev.oneanything.blood</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/></dict></plist>' > $B/Info.plist
+          codesign -s - --force /tmp/Blood.app
+          sleep 30
+          bench/native/run.sh "One=$BIN" "Blood=$B/MacOS/blood" | tee /tmp/native.txt
+          "$BIN" & P=$!; sleep 3; open /tmp/one-out/macos/Checklist.app; sleep 3; screencapture -x /tmp/one.png; kill $P
+          $B/MacOS/blood & P=$!; sleep 3; open /tmp/Blood.app; sleep 3; screencapture -x /tmp/blood.png; kill $P
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: native
+          path: |
+            /tmp/native.txt
+            /tmp/one.zip
+            /tmp/blood.zip
+            /tmp/one.png
+            /tmp/blood.png

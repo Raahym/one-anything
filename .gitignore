@@ -11,3 +11,5 @@ dist/
 examples/notes/react-router/build/
 # Next.js writes these while it runs.
 examples/notes/next/AGENTS.md
+# 28 MB of screenshots: record it yourself, see its README.
+examples/today/recording/

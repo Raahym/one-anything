@@ -1,0 +1,101 @@
+{
+  "original": "http://localhost:4384",
+  "port": "http://localhost:4385",
+  "routes": ["/", "/week", "/task/1", "/missing"],
+  "viewports": [
+    { "width": 390, "height": 844 },
+    { "width": 1024, "height": 768 }
+  ],
+  "schemes": ["light", "dark"],
+  "clock": "2026-03-12T08:30:00Z",
+  "flows": {
+    "add a task with a tag": [
+      "open /",
+      "type New task = Water the plants",
+      "select Tag = Home",
+      "click Add",
+      "click \"Done: Water the plants\""
+    ],
+    "add with the keyboard": [
+      "open /",
+      "type New task = Book the dentist",
+      "press Enter"
+    ],
+    "finish a task": [
+      "open /",
+      "click \"Done: Write the launch notes\""
+    ],
+    "each filter": [
+      "open /",
+      "click button \"Open 4\"",
+      "click button \"Done 3\"",
+      "click button \"All 7\""
+    ],
+    "finish the day": [
+      "open /",
+      "click button \"Open 4\"",
+      "click \"Done: Write the launch notes\"",
+      "click \"Done: Sketch onboarding ideas\"",
+      "click \"Done: Pick up groceries\"",
+      "click \"Done: Stretch and read\"",
+      "click button \"Done 7\"",
+      "click button \"All 7\""
+    ],
+    "open a task, write notes, come back": [
+      "open /",
+      "click link \"Write the launch notes\"",
+      "type Notes = Lead with the two new screens.",
+      "click link \"Today\"",
+      "click link \"Write the launch notes\""
+    ],
+    "finish a task on its page, come back": [
+      "open /",
+      "click button \"Open 4\"",
+      "click link \"Sketch onboarding ideas\"",
+      "click \"Mark done\"",
+      "click link \"Today\""
+    ],
+    "mark done and reopen": [
+      "open /task/3",
+      "click \"Mark done\"",
+      "click Reopen",
+      "click \"Mark done\"",
+      "click link \"Today\""
+    ],
+    "delete a task": [
+      "open /",
+      "click link \"Call the plumber\"",
+      "click \"Delete task\""
+    ],
+    "to Week and back": [
+      "open /",
+      "click link \"Week\"",
+      "click link \"Today\""
+    ],
+    "open a new task, then its address": [
+      "open /",
+      "type New task = Water the plants",
+      "select Tag = Ideas",
+      "click Add",
+      "click link \"Water the plants\"",
+      "open /task/8"
+    ],
+    "a task that is not there": [
+      "open /task/99",
+      "click link \"Today\""
+    ],
+    "back from nowhere": [
+      "open /missing",
+      "click link \"Back to today\""
+    ]
+  },
+  "accept": [
+    {
+      "where": "*",
+      "what": "status",
+      "was": "200",
+      "now": "404",
+      "why": "The original is one static page, so its server answers 200 for a page that does not exist. One answers 404."
+    }
+  ]
+}

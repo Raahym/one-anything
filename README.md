@@ -1,8 +1,13 @@
-<p align="center">
-  <img src="docs/assets/one.png" width="760" alt="Two identical app windows, one blue and one orange. Where they overlap they form a white numeral 1.">
-</p>
-
-<h1 align="center">one-anything</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg#still">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/logo.svg#still">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" width="400" alt="Two identical app windows, one blue and one orange. Where they meet they form the numeral 1.">
+  </picture>
+  <br>
+  one-anything
+</h1>
 
 <p align="center"><b>Move your React app to One. Check that it is still the same app.</b></p>
 
@@ -13,41 +18,57 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat&colorA=111111&colorB=2456c5" alt="MIT license"></a>
 </p>
 
-<p align="center"><sub>Unofficial. Not affiliated with the One project.</sub></p>
-
-[One](https://github.com/onejs/one) runs one React codebase on the web, iOS, macOS, Android and Linux from a single binary. Moving an Expo, Next.js or Vite app to it means replacing the router, the components and most native packages. You, or a coding agent, can write that port. The hard question comes after: **does it still do what the original did?**
+[One](https://github.com/onejs/one) runs one React codebase on the web, iOS, macOS, Android and Linux from a single binary. You, or a coding agent, can write the port from Expo, Next.js or Vite. The hard question comes after: **does it still do what the original did?**
 
 one-anything plays both apps the same way in headless Chrome and shows every place they differ. It does not translate code.
 
-[Check a port](#check-a-port) · [Results](#what-it-found-so-far) · [Benchmark](docs/benchmark.md) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md)
+<p align="center">
+  <img src="docs/assets/check.gif" width="880" alt="The same three steps are played in the original and in the port. After a task is marked done, the original's list of open tasks drops it. The port says Open 3 but still shows the task, and the check marks that step.">
+</p>
 
-![The report: the original and the port side by side. After clicking Active, the port still lists a finished todo.](docs/assets/report.png)
+<p align="center"><sub>A mistake planted in the port of <a href="examples/today">Today</a>: a <code>useMemo</code> without all its dependencies. The counters are right and the list is old.</sub></p>
 
-<p align="center"><sub>TodoMVC's React app and its port to One, with a fault planted in the port: it ignores the filter in the address.</sub></p>
+> Unofficial. Not affiliated with the One project.
 
-## What it found so far
+[Start](#start) · [What it compares](#what-it-compares) · [Results](#results) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [Speed](#speed) · [How it works](#how-it-works) · [Limits](#limits)
 
-| Original | Port | Screens compared | Result |
-| --- | --- | ---: | --- |
-| [TodoMVC React](https://github.com/tastejs/todomvc/tree/master/examples/react), written by the TodoMVC team | [examples/todomvc](examples/todomvc) | 138 | all the same, one accepted difference: a request for a missing file |
-| Notes, an Expo Router app of ours | [examples/notes](examples/notes) | 54 | all the same, after fixing what it found |
+<table>
+<tr>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-day-dark.png">
+<img src="docs/assets/today-day-light.png" width="250" alt="Today on a phone: March 12, a ring that says 3 of 7 done, three filters and a list of tasks">
+</picture><br>
+<b>One page per task</b><br>
+A task you add gets an address the build never saw. The server renders it.<br>
+<a href="examples/today/one/routes/task/%5Bid%5D%2Bssr.web.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-week-dark.png">
+<img src="docs/assets/today-week-light.png" width="250" alt="A page called This week: seven days with a bar each, Saturday marked as the best day">
+</picture><br>
+<b>Same words, any look</b><br>
+Text, links and controls are compared. Pixels are not, so you may redesign.<br>
+<a href="examples/today/one/routes/week.web.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-done-dark.png">
+<img src="docs/assets/today-done-light.png" width="250" alt="The ring is closed at 7 of 7 and a card says All done for today">
+</picture><br>
+<b>13 flows, 228 screens</b><br>
+Add, finish, filter, delete, come back. On a phone and a tablet, light and dark.<br>
+<a href="examples/today/one-anything.json">See the flows</a>
+</td>
+</tr>
+</table>
 
-- **It found real mistakes.** The first Notes port kept the cursor in the field after Enter, where React Native's `TextInput` leaves it. We had not noticed.
-- **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One got through because no flow finished only some of the todos first; with that flow added it is caught. The other marks the wrong filter as selected, which only changes how it looks, and **looks are not compared**.
+<p align="center"><sub>Three screens of <a href="examples/today">Today</a>, a React app and its port to One. </sub></p>
 
-Measured on 2026-12-27 with One 3.26.3 on an Apple silicon Mac. A pass covers the routes and steps you list and the web build, nothing else: [what a pass does not show](docs/how-it-works.md#what-a-pass-does-not-show).
+## Start
 
-## The same app in four frameworks
-
-Notes, written in One, React Router, Next.js and Expo, checked against one recording and then measured. One is far ahead on the server. In the browser React Router is lighter and usable sooner.
-
-![Pages rendered per second and JavaScript sent, by framework](docs/assets/benchmark.png)
-
-[All numbers, the method and what was not measured](docs/benchmark.md)
-
-## Check a port
-
-You need Node 22.13 or later, git, and Chrome, Chromium or Edge. `npx` runs it straight from GitHub; it is not on npm yet.
+You need [Node](https://nodejs.org) 22.13 or later, git, and Chrome, Chromium or Edge. There is nothing to install: `npx` runs it from GitHub.
 
 Serve the original and the port, and write down what to do in `one-anything.json`. Targets are the names people see, so one step works in both apps:
 
@@ -68,14 +89,39 @@ npx github:fatihuzuntas/one-anything check    # play the port and compare; exits
 npx github:fatihuzuntas/one-anything report   # one HTML file with everything
 ```
 
-```text
-add with the keyboard › 3. press Enter (390x844 light)
-  focus: "" → "textbox \"New note\""
+<details>
+<summary>The report for the mistake above</summary>
 
-38 screens the same, 6 different, 0 accepted, 0 not judged.
-```
+![The report: a table of what only the port shows, above the original and the port side by side](docs/assets/report.png)
 
-It compares status codes, redirects, titles, visible text, headings, links, controls with their names and states, focus, errors, failed requests and sideways scrolling. The original is played twice, and what differs between those two runs is not held against the port. A difference you want can be accepted in the config, with a reason that the report shows. [How it works](docs/how-it-works.md)
+</details>
+
+## What it compares
+
+| | Compared on every screen |
+| --- | --- |
+| **What people read** | visible text, headings, image descriptions, titles, language |
+| **What people use** | links and where they go, buttons, fields, their values and states, focus |
+| **What goes wrong** | errors, failed requests, wrong status codes, redirects, sideways scrolling |
+
+The original is played twice, and what differs between those two runs is not held against the port. A difference you want is accepted in the config, with a reason that the report shows.
+
+| Your question | Answer |
+| --- | --- |
+| Can the port look different? | Yes. Words, links, controls and navigation may not change without you saying so. |
+| Does the original have to be React? | No. Anything Chrome can open works. |
+| Does the port have to be One? | No. `scan` knows only One, but `check` compares any two web apps. |
+| Does it send anything anywhere? | No. No account, no telemetry, no dependencies. |
+
+## Results
+
+| Original | Port | Screens | Result |
+| --- | --- | ---: | --- |
+| [TodoMVC React](https://github.com/tastejs/todomvc/tree/master/examples/react), by the TodoMVC team | [examples/todomvc](examples/todomvc) | 138 | the same, one accepted difference: a request for a missing file |
+| [Notes](examples/notes), Expo Router | [examples/notes](examples/notes) | 54 | the same, after fixing what it found |
+
+- **It found real mistakes.** The first Notes port kept the cursor in the field after Enter, where React Native's `TextInput` leaves it. We had not noticed.
+- **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One more needed a flow that finished only some of the todos. The last marks the wrong filter as selected, which only changes how it looks: [issue 9](https://github.com/fatihuzuntas/one-anything/issues/9).
 
 ## Let a coding agent do it
 
@@ -98,25 +144,50 @@ npx github:fatihuzuntas/one-anything scan path/to/your/app
 Part of what it says about [Next.js Commerce](https://github.com/vercel/commerce):
 
 ```text
-Source: Next.js app router (package.json depends on "next"; app/ has page or route files). 66 source files read.
-
 Routes: 16 from app/
   /[page]                app/[page]/page.tsx -> routes/[page]/index.tsx
   /api/revalidate        app/api/revalidate/route.ts -> routes/api/revalidate+api.ts
   loading                app/search/loading.tsx -> ?  [needs a person]
 ```
 
-Every mapping comes from One's own docs at one commit. Where they say nothing, `scan` says "not covered in One's docs" and does not guess. [What it reads and what it cannot see](docs/scan.md)
+Every mapping comes from One's own docs at one commit. Where they say nothing, `scan` says so and does not guess. [What it reads and what it cannot see](docs/scan.md)
 
-## Principles
+## Speed
 
-- **The original decides.** Its behaviour is recorded first, and the port is held to that.
-- **Not a pixel diff.** A port may look different. Words, links, controls, navigation and errors may not change without you saying so.
-- **A pass says what it did not cover.** Routes and steps that were never played can still differ.
-- **Local.** No account, no telemetry, no dependencies.
+Is One worth the move? We wrote the same app in One, React Router, Next.js and Expo, checked that they behave the same, and measured them.
 
-Next: [native builds](https://github.com/fatihuzuntas/one-anything/issues/6) and [pages behind a login](https://github.com/fatihuzuntas/one-anything/issues/7).
+![Pages rendered per second and JavaScript sent, by framework](docs/assets/benchmark.png)
 
-## License
+| | One | The others |
+| --- | ---: | --- |
+| Pages rendered per second | **11,797** | React Router 5,034, Next.js 1,444 |
+| Server memory at rest | **44 MB** | React Router 91 MB, Next.js 103 MB |
+| Server start to first page | **95 ms** | React Router 188 ms, Next.js 292 ms |
+| Save a file to see the change | **36 ms** | Next.js 41 ms, React Router 104 ms, Expo 161 ms |
+| Production build | **0.54 s** | React Router 0.60 s, Next.js 1.80 s, Expo 9.68 s |
+| Idle CPU of a small Mac window in the background | **0.11%** | the same window in [Blood](https://github.com/anomalyco/blood), a compiled language: 1.38% |
 
-[MIT](LICENSE)
+These are the rows One wins, on an M1 Mac. It does not win them all: React Router sends less JavaScript and is usable sooner on a slow phone, and Blood's app is over 50 times smaller. [All numbers, the method and what was not measured](docs/benchmark.md)
+
+## How it works
+
+```mermaid
+flowchart LR
+  C[one-anything.json<br>routes and flows] --> R[record<br>plays the original twice]
+  R --> L[(recording<br>locked with checksums)]
+  C --> K[check<br>plays the port once]
+  L --> K
+  K --> D[report<br>every difference,<br>side by side]
+```
+
+Each route and flow runs in its own fresh browser context, with a fixed clock, time zone and language. A step waits until the page is quiet, then reads Chrome's accessibility tree and the visible text. [The whole story](docs/how-it-works.md)
+
+## Limits
+
+- **It plays only what you list.** Routes and steps that were never played can still differ. A pass says so.
+- **It checks the web build.** iOS, Android and desktop builds are not run yet: [issue 6](https://github.com/fatihuzuntas/one-anything/issues/6).
+- **Pages behind a login** cannot be recorded yet: [issue 7](https://github.com/fatihuzuntas/one-anything/issues/7).
+- **It does not judge the look.** The report puts the screenshots side by side for you.
+- **Tested on macOS and Linux,** with Node 22 and 24. Windows has not been tried: [issue 8](https://github.com/fatihuzuntas/one-anything/issues/8).
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
