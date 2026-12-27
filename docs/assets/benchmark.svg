@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-label="Pages rendered per second and JavaScript sent, by framework">
+<rect width="1600" height="800" fill="#111111"/>
+<text x="80" y="112" font-size="50" font-weight="700" fill="#fff">The same app in One, React Router, Next.js and Expo</text>
+<text x="80" y="164" font-size="28" fill="#a9b0ba">Checked against one recording first, then measured. One is far ahead on the server, not in the browser.</text>
+<text x="80" y="262" font-size="30" font-weight="700" fill="#fff">Pages rendered per second</text>
+<text x="80" y="298" font-size="23" fill="#a9b0ba">Server rendering, one process. Longer is better.</text>
+<text x="80" y="361" font-size="26" fill="#ffffff" font-weight="700">One</text>
+<path d="M260 336 h426.0 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-426.0 z" fill="#5b8cff"/>
+<text x="704.0" y="363" font-size="26" fill="#ffffff" font-weight="700">11,797</text>
+<text x="80" y="435" font-size="26" fill="#c9ced6" font-weight="400">React Router</text>
+<path d="M260 410 h179.5 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-179.5 z" fill="#667080"/>
+<text x="457.5" y="437" font-size="26" fill="#ffffff" font-weight="400">5,034</text>
+<text x="80" y="509" font-size="26" fill="#c9ced6" font-weight="400">Next.js</text>
+<path d="M260 484 h48.6 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-48.6 z" fill="#667080"/>
+<text x="326.6" y="511" font-size="26" fill="#ffffff" font-weight="400">1,444</text>
+<text x="860" y="262" font-size="30" font-weight="700" fill="#fff">JavaScript sent, KB</text>
+<text x="860" y="298" font-size="23" fill="#a9b0ba">First page, brotli. Shorter is better.</text>
+<text x="860" y="361" font-size="26" fill="#c9ced6" font-weight="400">React Router</text>
+<path d="M1040 336 h170.4 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-170.4 z" fill="#667080"/>
+<text x="1228.4" y="363" font-size="26" fill="#ffffff" font-weight="400">98</text>
+<text x="860" y="435" font-size="26" fill="#c9ced6" font-weight="400">Next.js</text>
+<path d="M1040 410 h210.9 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-210.9 z" fill="#667080"/>
+<text x="1268.9" y="437" font-size="26" fill="#ffffff" font-weight="400">120</text>
+<text x="860" y="509" font-size="26" fill="#ffffff" font-weight="700">One</text>
+<path d="M1040 484 h215.4 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-215.4 z" fill="#5b8cff"/>
+<text x="1273.4" y="511" font-size="26" fill="#ffffff" font-weight="700">123</text>
+<text x="860" y="583" font-size="26" fill="#c9ced6" font-weight="400">Expo</text>
+<path d="M1040 558 h426.0 a4 4 0 0 1 4 4 v28 a4 4 0 0 1 -4 4 h-426.0 z" fill="#667080"/>
+<text x="1484.0" y="585" font-size="26" fill="#ffffff" font-weight="400">241</text>
+<text x="80" y="684" font-size="22" fill="#a9b0ba">A small notes app. Apple M1. One 3.26.3, React Router 8.5.5, Next.js 16.5.3, Expo 58.1. Expo's local server is for previews, so it is not in the left chart.</text>
+<text x="80" y="728" font-size="22" fill="#a9b0ba">Method, code and all numbers: github.com/fatihuzuntas/one-anything</text>
+</svg>

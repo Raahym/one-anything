@@ -19,7 +19,7 @@
 
 one-anything plays both apps the same way in headless Chrome and shows every place they differ. It does not translate code.
 
-[Check a port](#check-a-port) · [Results](#what-it-found-so-far) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md)
+[Check a port](#check-a-port) · [Results](#what-it-found-so-far) · [Benchmark](docs/benchmark.md) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [How it works](docs/how-it-works.md) · [Contributing](CONTRIBUTING.md)
 
 ![The report: the original and the port side by side. After clicking Active, the port still lists a finished todo.](docs/assets/report.png)
 
@@ -36,6 +36,14 @@ one-anything plays both apps the same way in headless Chrome and shows every pla
 - **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One got through because no flow finished only some of the todos first; with that flow added it is caught. The other marks the wrong filter as selected, which only changes how it looks, and **looks are not compared**.
 
 Measured on 2026-12-27 with One 3.26.3 on an Apple silicon Mac. A pass covers the routes and steps you list and the web build, nothing else: [what a pass does not show](docs/how-it-works.md#what-a-pass-does-not-show).
+
+## The same app in four frameworks
+
+Notes, written in One, React Router, Next.js and Expo, checked against one recording and then measured. One is far ahead on the server. In the browser React Router is lighter and usable sooner.
+
+![Pages rendered per second and JavaScript sent, by framework](docs/assets/benchmark.png)
+
+[All numbers, the method and what was not measured](docs/benchmark.md)
 
 ## Check a port
 
