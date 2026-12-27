@@ -62,7 +62,8 @@ export function Page({ title, copy, children, action }: {
   return (
     <main style={{ ...column, colorScheme: 'light dark', color: ink, fontFamily: 'system-ui',
       backgroundColor: 'light-dark(#F2F5FB, #0A1020)', paddingLeft: inset.left,
-      paddingRight: inset.right, alignItems: 'center', height: height + top + bottom, overflow: 'auto' }}>
+      paddingRight: inset.right, alignItems: 'center', height: height + top + bottom,
+      overflowX: 'hidden', overflowY: 'auto' }}>
       <div style={{ ...column, width, padding: `${top}px 22px ${bottom}px`, boxSizing: 'border-box',
         height: height + top + bottom, flexShrink: 0 }}>
         <div style={{ ...row, flexShrink: 0 }}>
