@@ -83,4 +83,27 @@ describe('record and check in headless Chrome', { skip, concurrency: true }, () 
     assert.equal(r.code, 2)
     assert.match(r.out, /is the original's URL/)
   })
+
+  test('select chooses an option in a <select>', async () => {
+    const dir = h.folder({
+      ...BASE, original: original.url, port: honest.url,
+      routes: [],
+      flows: { pick: ['open /states', 'select Size = L'] },
+    })
+    let r = await h.call(dir, 'record')
+    assert.equal(r.code, 0, r.out)
+    const rec = readJson(dir, 'recording', 'recording.json')
+    const screen = rec.screens.at(-1)
+    const size = screen.capture.controls.find((c) => /"Size"/.test(c))
+    assert.match(size ?? '', /"L"/)
+    r = await h.call(dir, 'check')
+    assert.equal(r.code, 0, r.out)
+  })
+
+  test('select names the options when the one asked for is missing', async () => {
+    const dir = h.folder({ ...BASE, original: original.url, port: honest.url, routes: [], flows: { pick: ['open /states', 'select Size = XL'] } })
+    const r = await h.call(dir, 'record')
+    assert.equal(r.code, 2)
+    assert.match(r.out, /"Size" has no option "XL"\. Options: S, M, L/)
+  })
 })

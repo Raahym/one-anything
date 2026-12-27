@@ -1,0 +1,1 @@
+import{o,t}from"./jsx-runtime-B-Q180pL.js";import{t as i}from"./lib-DRI1npAj.js";import{a,n,r}from"./styles-D2xKA5F6.js";var e=t();function s(){return[{title:`Not found`}]}var c=o(function(){return e.jsxs(`main`,{style:r,children:[e.jsx(`h1`,{style:a,children:`Nothing here`}),e.jsx(i,{to:`/`,style:n,children:`All notes`})]})});export{c as default,s as meta};

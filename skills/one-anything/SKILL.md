@@ -71,6 +71,7 @@ An `accept` entry is `{ "where", "what", "was", "now", "why" }` and must match a
 | `open /path` | load a path; every flow starts with it |
 | `click <target>` | move the pointer there and click |
 | `double-click <target>` | double-click, for example to edit an item |
+| `select <target> = <option>` | choose an option in a native `<select>`, by its text |
 | `hover <target>` | move the pointer there, for controls shown only on hover |
 | `type <target> = <text>` | focus a field and type; spaces after `= ` are typed too |
 | `press <key>` | Enter, Tab, Escape, Backspace, Delete, Space, arrows, Home, End, PageUp, PageDown or one character |

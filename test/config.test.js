@@ -48,6 +48,15 @@ test('steps parse into what play needs', () => {
   assert.throws(() => parseStep('wait forever'), /wait 500ms/)
 })
 
+test('select step parses target and option', () => {
+  const step = parseStep('select Size = L')
+  assert.deepEqual(step, { kind: 'select', text: 'select Size = L', target: { role: null, name: 'Size' }, option: 'L' })
+  const role = parseStep('select combobox "Size" = Large size')
+  assert.deepEqual(role.target, { role: 'combobox', name: 'Size' })
+  assert.equal(role.option, 'Large size')
+  assert.throws(() => parseStep('select Size'), /write "select <field> = <option>"/)
+})
+
 test('loadConfig reads one-anything.json and explains a missing or broken file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'one-anything-config-'))
   try {

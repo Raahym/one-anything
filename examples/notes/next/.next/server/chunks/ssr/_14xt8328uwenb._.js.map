@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/not-found.tsx"],"sourcesContent":["import type { Metadata } from 'next'\nimport Link from 'next/link'\nimport { link, page, title } from '../lib/styles'\n\nexport const metadata: Metadata = { title: 'Not found' }\n\nexport default function NotFound() {\n  return (\n    <main style={page}>\n      <h1 style={title}>Nothing here</h1>\n      <Link href=\"/\" style={link}>All notes</Link>\n    </main>\n  )\n}\n"],"names":["metadata","title","NotFound","style","href"],"mappings":"gBACA,EAAA,EAAA,CAAA,CAAA,OACA,EAAA,EAAA,CAAA,CAAA,wBAIe,SAASE,EACtB,MACE,CAAA,EAAA,EAAA,IAAA,EAAC,OAAA,CAAKC,MAAO,EAAA,CAAI,WACf,CAAA,EAAA,EAAA,GAAA,EAAC,KAAA,CAAGA,MAAO,EAAA,CAAK,UAAE,iBAClB,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,OAAI,CAAA,CAACC,KAAK,IAAID,MAAO,EAAA,CAAI,UAAE,gBAGlC,eATkC,CAAEF,MAAO,WAAY"}},
+    {"offset": {"line": 0, "column": 308}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 338}, "map": {"version":3,"sources":["../../../../node_modules/next/src/server/route-modules/app-page/vendored/rsc/react-server-dom-turbopack-server.ts"],"sourcesContent":["module.exports = (\n  require('../../module.compiled') as typeof import('../../module.compiled')\n).vendored['react-rsc']!.ReactServerDOMTurbopackServer\n"],"names":["module","exports","require","vendored","ReactServerDOMTurbopackServer"],"mappings":"AAAAA,EAAOC,OAAO,CACZC,EAAQ,CAAA,CAAA,IAAA,GACRC,QAAQ,CAAC,YAAY,CAAEC,6BAA6B","ignoreList":[0]}},
+    {"offset": {"line": 0, "column": 411}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 417}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 445}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

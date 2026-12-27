@@ -53,13 +53,18 @@ export function parseStep(text) {
     if (!KEYS_NAMES.includes(rest) && [...rest].length !== 1) throw new Error(`press one key: ${KEYS_NAMES.join(', ')} or a single character`)
     return { kind: 'press', text, key: rest }
   }
+  if (verb === 'select') {
+    const at = typed.indexOf(' = ')
+    if (at < 1) throw new Error(`write "select <field> = <option>", not ${JSON.stringify(text)}`)
+    return { kind: 'select', text, target: target(typed.slice(0, at).trim()), option: typed.slice(at + 3) }
+  }
   if (verb === 'wait') {
     const m = rest.match(/^(\d+(?:\.\d+)?)(ms|s)$/)
     const ms = m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : NaN
     if (!(ms >= 0 && ms <= 30_000)) throw new Error('write "wait 500ms" or "wait 2s", at most 30 s')
     return { kind: 'wait', text, ms }
   }
-  throw new Error(`unknown step ${JSON.stringify(text)}. Steps: open, click, double-click, hover, type, press, wait`)
+  throw new Error(`unknown step ${JSON.stringify(text)}. Steps: open, click, double-click, hover, type, press, select, wait`)
 }
 
 /** Check a parsed config strictly and fill in defaults. */

@@ -5,6 +5,7 @@ import { capture, clean, isPassword, prepare, settle, targets } from './capture.
 
 const CLICKS = { hover: 0, click: 1, 'double-click': 2 }
 const TYPEABLE = ['textbox', 'searchbox', 'combobox', 'spinbutton']
+const SELECTABLE = ['combobox', 'listbox']
 const KEYS = {
   Enter: [13, 'Enter', '\r'], Tab: [9, 'Tab'], Escape: [27, 'Escape'], Backspace: [8, 'Backspace'], Delete: [46, 'Delete'],
   Space: [32, 'Space', ' ', ' '], ArrowUp: [38, 'ArrowUp'], ArrowDown: [40, 'ArrowDown'], ArrowLeft: [37, 'ArrowLeft'],
@@ -26,12 +27,18 @@ export function plan(config, only) {
 
 async function find(page, target, kind) {
   const nodes = await targets(page, target.role)
-  const fits = (n) => (target.role ? n.role === target.role : kind !== 'type' || TYPEABLE.includes(n.role))
+  const fits = (n) => {
+    if (target.role) return n.role === target.role
+    if (kind === 'type') return TYPEABLE.includes(n.role)
+    if (kind === 'select') return SELECTABLE.includes(n.role)
+    return true
+  }
   let hits = nodes.filter((n) => fits(n) && n.name === target.name)
   if (!hits.length) hits = nodes.filter((n) => fits(n) && n.name.toLowerCase() === target.name.toLowerCase())
   if (hits.length === 1 && hits[0].id) return hits[0].id
   const names = [...new Set(nodes.filter(fits).map((n) => `${n.role} "${n.name}"`))].slice(0, 30)
-  const what = `${target.role ?? (kind === 'type' ? 'field' : 'control')} named "${target.name}"`
+  const kindName = kind === 'type' ? 'field' : kind === 'select' ? 'select' : 'control'
+  const what = `${target.role ?? kindName} named "${target.name}"`
   throw new Error(`${hits.length ? 'More than one' : 'No'} ${what}. On screen: ${names.join(', ') || 'none'}`)
 }
 
@@ -78,6 +85,23 @@ async function pointAt(page, backendNodeId, name) {
   return at
 }
 
+// Runs in the page on a <select>. Picks the option as a person would; returns '' or why that is not possible.
+function choose(name) {
+  if (this.tagName !== 'SELECT') return 'is not a <select>. Use click steps for a list the app draws itself'
+  if (this.matches(':disabled')) return 'is disabled'
+  const label = (o) => (o.label || o.text).trim()
+  const options = [...this.options]
+  const hit = options.find((o) => label(o) === name) ?? options.find((o) => label(o).toLowerCase() === name.toLowerCase()) ?? options.find((o) => o.value === name)
+  if (!hit) return `has no option "${name}". Options: ${options.map(label).join(', ') || 'none'}`
+  if (hit.matches(':disabled')) return `has the option "${name}", but it is disabled`
+  this.focus()
+  if (hit.selected && this.selectedOptions.length === 1) return ''
+  for (const o of options) o.selected = o === hit
+  this.dispatchEvent(new Event('input', { bubbles: true }))
+  this.dispatchEvent(new Event('change', { bubbles: true }))
+  return ''
+}
+
 async function act(page, t, step, base, job) {
   if (step.kind === 'open') {
     t.loaded = false
@@ -101,6 +125,13 @@ async function act(page, t, step, base, job) {
     const base = { windowsVirtualKeyCode: code, key: key ?? (name || step.key), code: name }
     await page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', text, ...base })
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base })
+  } else if (step.kind === 'select') {
+    const name = step.target.name
+    const backendNodeId = await find(page, step.target, 'select')
+    await pointAt(page, backendNodeId, name) // the list opens in the browser's own window, so only check that it can be reached
+    const { object } = await page.send('DOM.resolveNode', { backendNodeId })
+    const { result } = await page.send('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: choose.toString(), arguments: [{ value: step.option }], returnByValue: true })
+    if (result.value) throw new Error(`"${name}" ${result.value}`)
   } else if (step.kind === 'wait') {
     await sleep(step.ms)
   }
