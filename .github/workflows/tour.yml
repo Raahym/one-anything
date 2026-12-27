@@ -41,8 +41,13 @@ jobs:
               sim io $ID screenshot /tmp/out/${r:-home}-$s.png
             done
           done
+      # Films are for the README. Only when asked for: a simulator that hangs here says nothing about the pages.
+      - name: Film
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 12
+        run: |
           for r in '' solid springs rows parts; do
-            sim openurl $ID "tour://$r?demo=1"; sleep 2
+            perl -e 'alarm 60; exec @ARGV' xcrun simctl openurl $ID "tour://$r?demo=1"; sleep 2
             V=/tmp/out/${r:-home}.mp4; xcrun simctl io $ID recordVideo --codec h264 --force $V & P=$!
             sleep 11; kill -INT $P
             for i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep 1; done
