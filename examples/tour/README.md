@@ -26,4 +26,4 @@ open ./build-macos/Tour.app
 ```
 
 For live edits, run `one dev --target ios-simulator` or `one dev --target macos`.
-For production web, run `one build` and `one serve`. Run `one check` and `one test` to check the app.
+For production web, run `one build` and `one serve`. Run `one check` to check the app and `one test --target web` to test it in a real browser. The tests need one: the default headless target has no canvas and no layout.
