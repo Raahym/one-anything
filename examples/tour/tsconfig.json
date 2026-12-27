@@ -1,0 +1,1 @@
+{ "extends": "./.one/types/tsconfig/app.json" }
