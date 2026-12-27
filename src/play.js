@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { UsageError } from './cli.js'
-import { parseStep } from './config.js'
-import { capture, clean, isPassword, prepare, settle, targets } from './capture.js'
+import { loginSteps, parseStep } from './config.js'
+import { capture, clean, clearEvents, isPassword, prepare, settle, targets } from './capture.js'
 
 const CLICKS = { hover: 0, click: 1, 'double-click': 2 }
 const TYPEABLE = ['textbox', 'searchbox', 'combobox', 'spinbutton']
@@ -142,26 +142,74 @@ export const SECRET = '(secret)'
 /** The step as shown in `where`: text typed into a password field is masked. */
 export const shown = (step, secret) => (secret ? `${step.text.slice(0, step.text.indexOf(' = ') + 3)}${SECRET}` : step.text)
 
-// How a typed secret can show up: as typed, with spaces collapsed, and URL- or form-encoded.
-function forms(secret) {
-  const form = (s) => encodeURIComponent(s).replace(/[!'()*~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
-  const out = new Set()
-  for (const s of [secret, clean(secret)]) {
-    for (const f of [s, encodeURIComponent(s), form(s), form(s).replace(/%20/g, '+')]) if (f.trim()) out.add(f)
-  }
-  return [...out].sort((a, b) => b.length - a.length)
+// A URL may escape only some characters. Match the escapes without folding the case of the secret.
+const entities = { '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": 'apos' }
+const hex = (s) => s.replace(/[a-f]/g, (c) => `[${c}${c.toUpperCase()}]`)
+
+function character(c) {
+  const literal = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const url = [...Buffer.from(c)].map((b) => '%' + hex(b.toString(16).padStart(2, '0'))).join('')
+  const code = c.codePointAt(0)
+  const forms = [url, `&#0*${code};`, `&#[xX]0*${hex(code.toString(16))};`]
+  if (entities[c]) forms.push(`&${entities[c]};`)
+  if (c === ' ') forms.push('\\+')
+  return `(?:${forms.join('|')}|${literal})`
 }
 
-/** Replace every secret, in each form it can take, in every string of a value. */
-export function mask(value, secrets) {
-  const all = secrets.flatMap(forms)
+/** Replace secrets in every string, longest first, without matching inside a replacement. */
+export function mask(value, secrets, login = []) {
+  const all = [...login.filter((s) => s.kind === 'type'), ...secrets.map((value) => ({ value }))]
+  if (!all.length) return value
+  all.sort((a, b) => b.value.length - a.value.length)
+  const patterns = all.map(({ value }) => {
+    const forms = [...new Set([value, clean(value)])].filter(Boolean)
+    return `(${forms.map((s) => [...s].map(character).join('')).join('|')})`
+  })
+  let pattern
+  const replace = (_, ...groups) => {
+    const { name } = all[groups.findIndex((g) => g !== undefined)]
+    return name ? `<$${name}>` : SECRET
+  }
   const go = (v) => {
-    if (typeof v === 'string') return all.reduce((s, f) => s.split(f).join(SECRET), v)
+    if (typeof v === 'string') return v.replace(pattern, replace)
     if (Array.isArray(v)) return v.map(go)
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x)]))
     return v
   }
-  return go(value)
+  // Chrome can echo long tokens. A regex size error includes the pattern itself.
+  try {
+    pattern = new RegExp(patterns.join('|'), 'g')
+    return go(value)
+  } catch {
+    throw new UsageError('Could not mask the typed values. Use shorter test credentials.')
+  }
+}
+
+function loginError(job, index, reason) {
+  const app = job.secrets ? 'port' : 'original'
+  return new UsageError(`Login failed on the ${app} at step ${index + 1} (${job.login[index].kind}). ${reason}`)
+}
+
+async function signIn(page, t, job, base) {
+  for (const [i, step] of job.login.entries()) {
+    try {
+      await act(page, t, step, base, { secrets: [] })
+      if (!await settle(page, t)) throw new Error('The page did not settle.')
+      if (t.status >= 400) throw new Error(`The page returned HTTP ${t.status}.`)
+      // A page can probe for an existing session before the user submits anything.
+      if (step.kind !== 'open' && [...t.failed].some((s) => /^(401|403) /.test(s))) throw new Error('The app refused the request.')
+      clearEvents(t)
+    } catch (e) {
+      throw loginError(job, i, mask(clean(e.message), [], job.login))
+    }
+  }
+}
+
+function backAtLogin(path, login, requested, base) {
+  if (!path) return false
+  // Same-origin paths are already relative to the app. A path can itself begin with "//".
+  const here = path.split(/[?#]/, 1)[0]
+  return here === new URL(login, base).pathname && here !== new URL(requested, base).pathname
 }
 
 async function runJob(browser, job, base, clock, env) {
@@ -169,20 +217,21 @@ async function runJob(browser, job, base, clock, env) {
   env.browser ||= page.browser ?? ''
   const origin = new URL(base).origin
   const screens = []
-  const secrets = []
   const state = { secrets: job.secrets, found: [] }
   try {
     const t = await prepare(page, { clock, viewport: job.viewport, scheme: job.scheme, origin })
+    if (job.login.length) await signIn(page, t, job, base)
     for (const [i, step] of job.steps.entries()) {
       let error = ''
       try { await act(page, t, step, base, { ...state, index: i }) } catch (e) { error = clean(e.message) }
       const secret = job.secrets ? job.secrets.includes(i) : state.found.includes(i)
-      if (secret && step.value.trim()) secrets.push(step.value)
       const settled = await settle(page, t)
       let shot
-      try { shot = await capture(page, t, origin) } catch (e) { shot = { capture: {}, png: null }; error ||= `Could not capture the screen: ${clean(e.message)}` }
+      try { shot = await capture(page, t, origin, !job.login.length) } catch (e) { shot = { capture: {}, png: null }; error ||= `Could not capture the screen: ${clean(e.message)}` }
       Object.assign(shot.capture, { step: error, settled: settled ? 'yes' : 'no' })
-      shot.capture = mask(shot.capture, secrets)
+      if (!i && job.login.length && backAtLogin(shot.capture.path, job.login[0].path, step.path, base)) {
+        throw loginError(job, job.login.length - 1, 'The app sent the browser back to login. Check the account and login steps.')
+      }
       const where = job.kind === 'route' ? job.source : `${job.source} › ${i + 1}. ${shown(step, secret)}`
       screens.push({ source: job.source, where, viewport: size(job.viewport), scheme: job.scheme, ...shot })
       if (error) break
@@ -199,11 +248,11 @@ async function runJob(browser, job, base, clock, env) {
  * `secrets` ({source, step} from a recording) fixes which typed text is masked; without it,
  * text typed into a password field is. `env` gets the browser and the secrets found.
  */
-export async function play(browser, config, base, { only, concurrency = 6, secrets, env = {} } = {}) {
+export async function play(browser, config, base, { only, concurrency = 6, secrets, env = {}, login = loginSteps(config) } = {}) {
   env.browser ??= ''
   env.secrets ??= []
   const jobs = plan(config, only).map((job) => ({
-    ...job, secrets: secrets && secrets.filter((s) => s.source === job.source).map((s) => s.step),
+    ...job, login, secrets: secrets && secrets.filter((s) => s.source === job.source).map((s) => s.step),
   }))
   const results = new Array(jobs.length)
   // Longest flows first, so one long flow does not start last; results keep the plan's order.
@@ -215,17 +264,21 @@ export async function play(browser, config, base, { only, concurrency = 6, secre
       results[i] = await runJob(browser, jobs[i], base, config.clock, env)
     }
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, worker))
+  try {
+    await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, worker))
+  } finally {
+    next = queue.length
+  }
   env.secrets.sort((a, b) => a.source.localeCompare(b.source) || a.step - b.step)
   // A field that is a password at one viewport or scheme makes that step secret at all of them.
   const chosen = secrets ?? env.secrets
   jobs.forEach((job, j) => {
     const steps = chosen.filter((s) => s.source === job.source).map((s) => s.step)
-    if (!steps.length) return
+    if (!steps.length && !login.length) return
     const values = steps.map((k) => job.steps[k]?.value).filter((v) => v?.trim())
     results[j].forEach((screen, k) => {
       if (job.kind === 'flow') screen.where = `${job.source} › ${k + 1}. ${shown(job.steps[k], steps.includes(k))}`
-      screen.capture = mask(screen.capture, values)
+      screen.capture = mask(screen.capture, values, login)
     })
   })
   return results.flat()

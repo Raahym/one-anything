@@ -190,7 +190,8 @@ export function serve({ input, write, log = () => {}, launchBrowser = launch }) 
       }
       const check = readCheck(args.dir)
       const different = check.screens.filter((s) => s.differences.length)
-      const lines = [out.trim().split('\n').filter((l) => /screens the same/.test(l))[0] ?? `Exit ${code}.`]
+      const lines = out.trim().split('\n').filter((l) => /screens the same|^Played \d+ screens? after login/.test(l))
+      if (!lines.length) lines.push(`Exit ${code}.`)
       // Never a plain pass when only a part was checked or something was not judged.
       lines.push(check.passed ? verdict(check) : 'The port behaves differently.')
       for (const s of different.slice(0, 10)) lines.push(`  ${at(s)}: ${s.differences.length} different`)

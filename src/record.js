@@ -4,13 +4,13 @@ import { join } from 'node:path'
 import { UsageError } from './cli.js'
 import { launch } from './browser.js'
 import { compare, screenKey, unstableBetween } from './compare.js'
-import { loadConfig, parseOptions, parseStep } from './config.js'
+import { loadConfig, loginSteps, parseOptions, parseStep } from './config.js'
 import { play, plan, shown } from './play.js'
 import { clean } from './capture.js'
 
 export const VERSION = 2
 export const TOOL = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
-const LOCKED = ['routes', 'viewports', 'schemes', 'clock', 'flows']
+const LOCKED = ['routes', 'viewports', 'schemes', 'clock', 'flows', 'login']
 // What must be the same in both runs of the original, or the recording is not worth keeping.
 const FIRM = ['screen', 'step', 'status', 'path', 'settled']
 const SHOT = /^shots\/\d{4}\.png$/
@@ -126,6 +126,7 @@ export async function run(argv, io) {
     // Keep the old screens' PNGs in memory: the folder is rewritten. readRecording checked each name.
     for (const s of previous.screens) s.png = s.shot ? readFileSync(join(opts.dir, 'recording', s.shot)) : null
   }
+  const login = loginSteps(config)
   await reachable(base)
   const browser = io.browser ?? (await launch())
   const env = {}
@@ -133,8 +134,8 @@ export async function run(argv, io) {
   let second
   try {
     io.out(`Playing ${base} twice...\n`)
-    first = await play(browser, config, base, { only: opts.only, env })
-    second = await play(browser, config, base, { only: opts.only, env: {} })
+    first = await play(browser, config, base, { only: opts.only, login, env })
+    second = await play(browser, config, base, { only: opts.only, login, env: {} })
   } finally {
     if (!io.browser) await browser.close()
   }

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { findChrome } from '../src/browser.js'
 import { serve } from './fixtures/web/apps.js'
+import { account, login, privateApp, sensitiveForms } from './fixtures/web/login.js'
 
 const BIN = new URL('../bin/one-anything.js', import.meta.url).pathname
 const FIXTURE = new URL('./fixtures/scan/expo-router', import.meta.url).pathname
@@ -15,8 +16,8 @@ const tempDir = () => { const d = mkdtempSync(join(tmpdir(), 'one-anything-mcp-'
 after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }) })
 
 /** Spawn the real server and speak to it. Every stdout line must be a JSON-RPC message. */
-function start() {
-  const proc = spawn(process.execPath, [BIN, 'mcp'], { stdio: ['pipe', 'pipe', 'pipe'] })
+function start(env = process.env) {
+  const proc = spawn(process.execPath, [BIN, 'mcp'], { env, stdio: ['pipe', 'pipe', 'pipe'] })
   const messages = []
   const impure = []
   const waiters = []
@@ -164,6 +165,35 @@ test('scan returns short text and the full result', async () => {
   assert.equal(r.structuredContent.source.kind, 'expo-router')
   assert.ok(Array.isArray(r.structuredContent.needsPerson))
   assert.equal(await c.stop(), 0)
+})
+
+test('login uses only the server environment and masks MCP results', { skip: skipChrome }, async () => {
+  const [original, port] = await Promise.all([privateApp(), privateApp('other account')])
+  const dir = tempDir()
+  writeFileSync(join(dir, 'one-anything.json'), JSON.stringify({
+    original: original.url, port: port.url, routes: ['/account'], login, viewports: [{ width: 390, height: 844 }],
+  }))
+  const c = start({ ...process.env, ...account })
+  try {
+    await c.init()
+    for (const tool of ['record', 'check']) {
+      const bad = await c.call(tool, { dir, env: account })
+      assert.equal(bad.isError, true)
+      assert.match(bad.content[0].text, /Unknown argument "env"/)
+    }
+    const rec = await c.call('record', { dir })
+    assert.equal(rec.isError, false, rec.content[0].text)
+    const check = await c.call('check', { dir })
+    assert.equal(check.structuredContent.passed, false)
+    assert.match(check.content[0].text, /after login/)
+    const diff = await c.call('differences', { dir })
+    assert.match(diff.content[0].text, /Other account as <\$TEST_EMAIL>/)
+  } finally {
+    await c.stop()
+    await Promise.all([original.close(), port.close()])
+  }
+  const output = JSON.stringify(c.messages) + c.stderr
+  for (const form of sensitiveForms([...original.sessions, ...port.sessions])) assert.ok(!output.includes(form), 'found a login value in MCP output')
 })
 
 describe('record, check and differences in headless Chrome', { skip: skipChrome }, () => {

@@ -33,6 +33,34 @@ step and lists the names that were on screen.
 Options for `record` and `check`: `-C <dir>` (where one-anything.json is), `--url <url>` (instead of
 `original` or `port`), `--only <route or flow>`. `record --only` replaces that part of a full recording.
 
+### Pages behind a login
+
+Add `login` to one-anything.json and set the variables in the environment of the CLI or MCP
+server. Use a test account and only run against apps you trust with those values.
+
+```json
+{
+  "original": "http://localhost:3000",
+  "port": "http://localhost:3001",
+  "login": ["open /login", "type Email = $APP_EMAIL", "type Password = $APP_PASSWORD", "click Sign in", "hover Sign out"],
+  "routes": ["/account", "/orders"]
+}
+```
+
+`login` takes flow steps and starts with `open`. Every `type` value in it must be a single
+`$NAME`. Names use letters, digits and underscores and cannot start with a digit. Use one
+line without control characters, at least four characters after trimming. Masking a shorter
+value could hide differences in unrelated words. Missing, empty or invalid values stop the
+command before Chrome starts. Never put values in the config, command line or MCP arguments.
+
+Each route or flow signs in first in its own fresh context, on both runs of the original
+and on the port. Each login step settles, including the last. A failed step stops the command
+with the app and step number. A redirect from the first requested page back to the login
+path also stops it. If the app can silently refuse a login, finish with a step that needs
+a signed-in control, like `hover Sign out` above. Only the screens after login count and
+are compared. Changing a login step or variable name requires a new recording. Rotating
+the value of a variable does not.
+
 ## What is recorded
 
 Every route and every flow step, at every viewport and colour scheme, is one screen. Each route or flow
@@ -75,7 +103,8 @@ For each screen:
 | `focus` | the focused element's role and name |
 | `step` | why a flow step failed, if it did |
 
-Roles and names come from Chrome's accessibility tree. A PNG screenshot is kept for the report, never compared.
+Roles and names come from Chrome's accessibility tree. A PNG screenshot is kept for the report,
+never compared. With `login`, screenshots are disabled because pixels can show secrets.
 
 `record` plays the original twice. It records nothing when a step fails in either run, or when
 `step`, `screen`, `status`, `path` or `settled` differ between the runs; it says which, and
@@ -86,7 +115,7 @@ stores them in the recording. For a list such as `text` that is the lines seen i
 `now` is such a line), and judges the rest of the list. For a single field it is the whole field.
 
 The `recording/` folder holds `recording.json`, the screenshots and `lock.json` (a sha256 of every
-file and the routes, viewports, schemes, clock and flows it was made with). Never edit it by hand.
+file and the routes, viewports, schemes, clock, login and flows it was made with). Never edit it by hand.
 If a file or one of those settings changed, or the recording was made by an older version of
 one-anything, `check` stops with exit 2 and asks you to record again. `recording.json` also names
 the browser, platform and one-anything version that made it; `check` warns, without failing,
@@ -94,11 +123,16 @@ when it runs on a different one, because text widths and accessible names can di
 
 ### Secrets
 
-Text that a `type` step types into a password field of the original is masked as `(secret)` in
+Login values echoed by the app are replaced with their variable names, like `<$APP_EMAIL>`,
+before comparison or output. This includes URL and form encoding, HTML escaping and collapsed
+spaces. The browser keeps the session in its private context. one-anything never reads or
+exports cookies or browser storage. Use test data throughout. Other data the page displays,
+including a token the app generates and prints itself, can appear in the recording.
+
+In ordinary flows, text that a `type` step types into a password field of the original is masked as `(secret)` in
 `where`, in every captured line, in `check.json`, the report and the output; `lock.json` keeps a
-salted hash of it, so changing the text still asks you to record again. Nothing else is masked:
-a token typed into a text field, a password shown in plain text, or a secret in a URL's query or
-hash ends up in the recording like any other text. Use test accounts.
+salted hash of it, so changing the text still asks you to record again. Use `login` to keep
+credentials out of the flow and its screenshots.
 
 ## What is compared
 

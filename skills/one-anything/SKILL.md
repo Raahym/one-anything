@@ -60,7 +60,7 @@ Without the MCP server, run `npx -y github:fatihuzuntas/one-anything <command> -
 ```
 
 Unknown keys are rejected. Defaults: routes `["/"]`, viewports 390x844 and 1024x768, schemes `["light"]`.
-Changing routes, viewports, schemes, clock or flows means `record` again before `check`.
+Changing routes, viewports, schemes, clock, login steps or flows means `record` again before `check`.
 An `accept` entry is `{ "where", "what", "was", "now", "why" }` and must match a difference exactly
 (`"where": "*"` for every screen). Only add one when the user agreed.
 
@@ -82,8 +82,20 @@ A target is the accessible name people see: `Add`, `"Add note"`, or a role and a
 A missing or ambiguous target fails the step and lists the names on screen: pick one of those.
 A pointer step on a target that something else covers (a cookie banner, a sticky bar) fails and
 names what covers it: add a step that closes it first.
-Text typed into a password field is shown as `(secret)` everywhere; other secrets are not masked,
-so use test accounts only.
+Ordinary flows mask text typed into a password field as `(secret)`. Use test accounts only.
+
+## Pages behind a login
+
+Add a top-level `"login": ["open /login", "type Email = $APP_EMAIL", "type Password = $APP_PASSWORD", "click Sign in", "hover Sign out"]`.
+Adapt the targets to the app. End with a control that proves the login worked. Every typed
+value must be a whole `$NAME`. Have the user set the variables in the CLI or MCP server
+environment. Never ask for their values or put them in chat, files or tool arguments.
+Use one line and at least four characters after trimming so masking does not hide short words.
+
+Each route or flow signs in separately. A login error stops the run and names the app and
+step to fix. Only screens after login are compared. Login values appear as `<$APP_EMAIL>`
+and similar placeholders. Screenshots are off for the whole run. Other data shown by
+the app can still appear in the report.
 
 ## Reading differences
 

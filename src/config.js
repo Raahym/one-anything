@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util'
 import { UsageError } from './cli.js'
 
 const FILE = 'one-anything.json'
-const KEYS = ['original', 'port', 'routes', 'viewports', 'schemes', 'flows', 'clock', 'accept']
+const KEYS = ['original', 'port', 'routes', 'viewports', 'schemes', 'flows', 'login', 'clock', 'accept']
 const KEYS_NAMES = ['Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']
 
 const fail = (text) => { throw new UsageError(`${FILE}: ${text}`) }
@@ -90,6 +90,22 @@ export function validate(raw) {
     fail('"schemes" must list "light", "dark" or both.')
   }
 
+  if (raw.login !== undefined) {
+    if (!Array.isArray(raw.login) || !raw.login.length) fail('"login" must be a non-empty list of steps.')
+    config.login = raw.login.map((text, i) => {
+      // Parser errors can quote a literal password. Never echo a bad login step.
+      let step
+      try { step = parseStep(text) } catch {
+        fail(`login step ${i + 1} is invalid. Use a flow step such as "type Password = $APP_PASSWORD".`)
+      }
+      if (!i && step.kind !== 'open') fail('"login" must start with "open /path".')
+      if (step.kind === 'type' && !/^\$[A-Za-z_][A-Za-z0-9_]*$/.test(step.value)) {
+        fail(`login step ${i + 1}: use an environment variable like $APP_PASSWORD for the whole typed value.`)
+      }
+      return text
+    })
+  }
+
   config.flows = {}
   if (raw.flows !== undefined) {
     if (!isObject(raw.flows)) fail('"flows" must map a flow name to its steps.')
@@ -115,12 +131,25 @@ export function validate(raw) {
   return config
 }
 
+// Keep resolved values out of the config: the recording locks the variable names.
+export function loginSteps(config) {
+  return (config.login ?? []).map((text) => {
+    const step = parseStep(text)
+    if (step.kind !== 'type') return step
+    const name = step.value.slice(1)
+    const value = Object.hasOwn(process.env, name) && process.env[name]
+    if (!value) fail(`Set the environment variable ${name} for login before running this command.`)
+    if ([...value.trim()].length < 4 || /[\x00-\x1f\x7f-\x9f]/.test(value)) fail(`Use a single line of at least 4 characters for ${name}.`)
+    return { ...step, name, value }
+  })
+}
+
 export function loadConfig(dir) {
   const file = join(dir, FILE)
   let text
   try { text = readFileSync(file, 'utf8') } catch { throw new UsageError(`No ${FILE} in ${dir}. Create one; see docs/how-it-works.md.`) }
   let raw
-  try { raw = JSON.parse(text) } catch (e) { fail(`not valid JSON (${e.message}).`) }
+  try { raw = JSON.parse(text) } catch { fail('not valid JSON. Check the quotes and commas.') }
   return validate(raw)
 }
 

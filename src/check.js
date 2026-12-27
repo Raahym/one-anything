@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { UsageError } from './cli.js'
 import { launch } from './browser.js'
 import { compare, notJudged, screenKey, unusedAccepts } from './compare.js'
-import { loadConfig, parseOptions } from './config.js'
+import { loadConfig, loginSteps, parseOptions } from './config.js'
 import { play, plan } from './play.js'
 import { madeWith, reachable, readRecording } from './record.js'
 
@@ -46,17 +46,19 @@ export async function run(argv, io) {
   }
   plan(config, opts.only)
   const wanted = recording.screens.filter((s) => opts.only === undefined || s.source === opts.only)
+  const login = loginSteps(config)
   await reachable(base)
   const browser = io.browser ?? (await launch())
   const env = {}
   let port
   try {
     io.out(`Playing ${base}...\n`)
-    port = await play(browser, config, base, { only: opts.only, secrets: recording.secrets, env })
+    port = await play(browser, config, base, { only: opts.only, login, secrets: recording.secrets ?? [], env })
   } finally {
     if (!io.browser) await browser.close()
   }
 
+  if (login.length) io.out(`Played ${port.length} screen${port.length === 1 ? '' : 's'} after login.\n`)
   const accept = config.accept.filter((e) => opts.only === undefined || e.where === '*' || wanted.some((s) => s.where === e.where))
   const differences = compare(wanted, port, { accept, unstable: recording.unstable })
   // A "*" entry may match a route or flow that --only left out.

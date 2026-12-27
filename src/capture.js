@@ -301,8 +301,13 @@ function states(n, current) {
   return text
 }
 
-/** Everything compared for one screen, plus a PNG. Clears errors and dialogs seen so far. */
-export async function capture(page, t, origin) {
+export function clearEvents(t) {
+  for (const list of [t.errors, t.console, t.dialogs]) list.length = 0
+  t.failed.clear()
+}
+
+/** Everything compared for one screen. Signed-in pages can show secrets in pixels. */
+export async function capture(page, t, origin, screenshot = true) {
   const dom = await evaluate(page, `(${collect})()`)
   const strip = stripper(origin)
   // Names, descriptions and frame labels lose the app's own origin too, like text.
@@ -316,12 +321,11 @@ export async function capture(page, t, origin) {
     controls.push(named(n) + (value ? ` = "${value}"` : '') + states(n, current))
   }
   const focused = ax.find((n) => n.focused && n.role !== 'RootWebArea')
-  const { data } = await page.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
+  const shot = screenshot && await page.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
   const once = (list) => [...new Set(list.map(strip))]
   const taken = { errors: once(t.errors), console: once(t.console), requests: [...t.failed].sort() }
   const dialogs = t.dialogs.map(strip) // two alerts are two lines
-  for (const list of [t.errors, t.console, t.dialogs]) list.length = 0
-  t.failed.clear()
+  clearEvents(t)
   return {
     capture: {
       // A client-side move to another path never asked the server for it.
@@ -340,6 +344,6 @@ export async function capture(page, t, origin) {
       overflow: dom.overflow ? 'yes' : 'no',
       focus: focused ? named(focused) : '',
     },
-    png: Buffer.from(data, 'base64'),
+    png: shot ? Buffer.from(shot.data, 'base64') : null,
   }
 }
