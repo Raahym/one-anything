@@ -1,6 +1,6 @@
 {
   "name": "one-anything",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Move a React app to One and check that the port still behaves like the original.",
   "type": "module",
   "bin": { "one-anything": "bin/one-anything.js" },

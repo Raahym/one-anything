@@ -1,6 +1,6 @@
 name: tour
 # Builds examples/tour for the iPhone simulator and the Mac, and photographs every page.
-on: { workflow_dispatch: {}, push: { branches: [tour] } }
+on: { workflow_dispatch: {}, push: { branches: [main], paths: [examples/tour/**, .github/workflows/tour.yml] } }
 permissions: { contents: read }
 jobs:
   ios:

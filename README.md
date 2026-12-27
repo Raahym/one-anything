@@ -18,6 +18,15 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111?style=flat&colorA=111111&colorB=2456c5" alt="MIT license"></a>
 </p>
 
+<p align="center">
+  <a href="examples/tour"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/tour-still.webp">
+    <img src="docs/assets/tour.webp" width="880" alt="Three iPhones side by side. Blue and orange ink flows behind a glass menu, a solid numeral 1 turns above its reflection, and a ball is thrown and springs back along a dotted trail.">
+  </picture></a>
+</p>
+
+<p align="center"><sub><a href="examples/tour">Tour</a>, an app in this repository: React on One, the same code on iPhone, Mac and web. Filmed on the iPhone simulator.</sub></p>
+
 [One](https://github.com/onejs/one) runs one React codebase on the web, iOS, macOS, Android and Linux from a single binary. You, or a coding agent, can write the port from Expo, Next.js or Vite. The hard question comes after: **does it still do what the original did?**
 
 one-anything plays both apps the same way in headless Chrome and shows every place they differ. It does not translate code.
@@ -30,41 +39,7 @@ one-anything plays both apps the same way in headless Chrome and shows every pla
 
 > Unofficial. Not affiliated with the One project.
 
-[Start](#start) · [What it compares](#what-it-compares) · [Results](#results) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [Speed](#speed) · [How it works](#how-it-works) · [Limits](#limits)
-
-<table>
-<tr>
-<td width="33%" valign="top">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-day-dark.png">
-<img src="docs/assets/today-day-light.png" width="250" alt="Today on a phone: March 12, a ring that says 3 of 7 done, three filters and a list of tasks">
-</picture><br>
-<b>One page per task</b><br>
-A task you add gets an address the build never saw. The server renders it.<br>
-<a href="examples/today/one/routes/task/%5Bid%5D%2Bssr.web.tsx">See the code</a>
-</td>
-<td width="33%" valign="top">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-week-dark.png">
-<img src="docs/assets/today-week-light.png" width="250" alt="A page called This week: seven days with a bar each, Saturday marked as the best day">
-</picture><br>
-<b>Same words, any look</b><br>
-Text, links and controls are compared. Pixels are not, so you may redesign.<br>
-<a href="examples/today/one/routes/week.web.tsx">See the code</a>
-</td>
-<td width="33%" valign="top">
-<picture>
-<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-done-dark.png">
-<img src="docs/assets/today-done-light.png" width="250" alt="The ring is closed at 7 of 7 and a card says All done for today">
-</picture><br>
-<b>13 flows, 228 screens</b><br>
-Add, finish, filter, delete, come back. On a phone and a tablet, light and dark.<br>
-<a href="examples/today/one-anything.json">See the flows</a>
-</td>
-</tr>
-</table>
-
-<p align="center"><sub>Three screens of <a href="examples/today">Today</a>, a React app and its port to One. The check says they are the same.</sub></p>
+[Start](#start) · [What it compares](#what-it-compares) · [Results](#results) · [Coding agents](#let-a-coding-agent-do-it) · [Scan an app](#scan-an-app) · [Speed](#speed) · [Tour](#what-a-port-can-grow-into) · [How it works](#how-it-works) · [Limits](#limits)
 
 ## Start
 
@@ -126,6 +101,40 @@ The original is played twice, and what differs between those two runs is not hel
 - **It found real mistakes.** The first Notes port kept the cursor in the field after Enter, where React Native's `TextInput` leaves it. We had not noticed.
 - **Planted mistakes.** We put 12 faults in the TodoMVC port, one at a time. The first run caught 10. One more needed a flow that finished only some of the todos. The last marked the wrong filter, which only changes how it looks; `check` now compares that too.
 
+<table>
+<tr>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-day-dark.png">
+<img src="docs/assets/today-day-light.png" width="250" alt="Today on a phone: March 12, a ring that says 3 of 7 done, three filters and a list of tasks">
+</picture><br>
+<b>One page per task</b><br>
+A task you add gets an address the build never saw. The server renders it.<br>
+<a href="examples/today/one/routes/task/%5Bid%5D%2Bssr.web.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-week-dark.png">
+<img src="docs/assets/today-week-light.png" width="250" alt="A page called This week: seven days with a bar each, Saturday marked as the best day">
+</picture><br>
+<b>Same words, any look</b><br>
+Text, links and controls are compared. Pixels are not, so you may redesign.<br>
+<a href="examples/today/one/routes/week.web.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/today-done-dark.png">
+<img src="docs/assets/today-done-light.png" width="250" alt="The ring is closed at 7 of 7 and a card says All done for today">
+</picture><br>
+<b>13 flows, 228 screens</b><br>
+Add, finish, filter, delete, come back. On a phone and a tablet, light and dark.<br>
+<a href="examples/today/one-anything.json">See the flows</a>
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>Three screens of <a href="examples/today">Today</a>, a React app and its port to One. The check says they are the same.</sub></p>
+
 ## Let a coding agent do it
 
 An agent can write the port and hold itself to the original. `setup` registers an MCP server (`scan`, `record`, `check`, `differences`) and a skill for Claude Code and Cursor, and prints the lines for Codex. Without `--write` it only lists what it would change.
@@ -171,6 +180,39 @@ Is One worth the move? We wrote the same app in One, React Router, Next.js and E
 | Idle CPU of a small Mac window in the background | **0.11%** | the same window in [Blood](https://github.com/anomalyco/blood), a compiled language: 1.38% |
 
 These are the rows One wins, on an M1 Mac. It does not win them all: React Router sends less JavaScript and is usable sooner on a slow phone, and Blood's app is over 50 times smaller. [All numbers, the method and what was not measured](docs/benchmark.md)
+
+## What a port can grow into
+
+The web is only one of the places One runs. Tour is not a port: we wrote it to see how far the same React code goes.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-rows-dark.webp">
+<img src="docs/assets/tour-rows-light.webp" width="250" alt="A phone page called Ten thousand: one row per day, each with its number and a small bar chart">
+</picture><br>
+<b>Ten thousand rows</b><br>
+A virtual list. Jump to row 5,000 and it is there.<br>
+<a href="examples/tour/routes/rows.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/tour-parts-dark.webp">
+<img src="docs/assets/tour-parts-light.webp" width="250" alt="A phone page called Native parts: a train ticket to Milan above a destination, a date, a window seat switch and a passenger slider">
+</picture><br>
+<b>The phone's own parts</b><br>
+On an iPhone the switch and the slider are SwiftUI's. The rest is the same code everywhere.<br>
+<a href="examples/tour/routes/parts.tsx">See the code</a>
+</td>
+<td width="33%" valign="top">
+<img src="docs/assets/tour-mac.webp" width="250" alt="Tour in a Mac window: the word One over blue and orange ink, and a menu with four scenes"><br>
+<b>A window on the Mac</b><br>
+<code>one build --target macos</code> makes the app. The ink is one shader on all three.<br>
+<a href="examples/tour/routes/index.tsx">See the code</a>
+</td>
+</tr>
+</table>
 
 ## How it works
 
