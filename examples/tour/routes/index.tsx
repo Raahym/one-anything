@@ -2,7 +2,7 @@ import { Link, useFocusEffect } from 'one'
 import { Gestures, useGesture } from 'one/gestures'
 import { Values, useValue } from 'one/values'
 import * as UI from 'one/ui'
-import { Chevron, column, row, useTour } from '../tour'
+import { Chevron, column, row, Tight, useTour } from '../tour'
 
 const pages = [
   ['/solid', 'Solid'], ['/springs', 'Springs'], ['/rows', 'Ten thousand'], ['/parts', 'Native parts'],
@@ -68,7 +68,7 @@ export default function Home() {
       <div style={{ width: width - 44, position: 'relative', pointerEvents: 'none',
         marginTop: top + 14, marginLeft: inset.left, marginRight: inset.right }}>
         <h1 style={{ margin: 0, fontSize: title, lineHeight: 1, fontWeight: 900,
-          letterSpacing: -title * 0.06, paddingRight: title * 0.12 }}>One</h1>
+          letterSpacing: -title * 0.06 }}><Tight>One</Tight></h1>
         <div style={{ fontSize: 19, fontWeight: 550, letterSpacing: -0.5, marginTop: 10 }}>
           Drag the ink, then pick a scene.
         </div>
@@ -76,7 +76,9 @@ export default function Home() {
       <div style={{ position: 'relative', width: width - 44, marginLeft: inset.left,
         marginRight: inset.right, marginBottom: bottom }}>
         <UI.Glass variant="clear" tint="rgba(12,20,48,0.3)" style={{ borderRadius: 32, pointerEvents: 'auto' }}>
-          <div style={{ ...column, padding: '4px 22px', borderRadius: 32 }}>
+          <div style={{ ...column, padding: '4px 22px', borderRadius: 32,
+            // AppKit's glass can turn light. White text needs a darker one.
+            backgroundColor: process.env.ONE_PLATFORM === 'macos' ? 'rgba(8,16,44,0.62)' : 'transparent' }}>
             {pages.map(([path, label], i) => (
               <Link key={path} href={path} searchParams={demo ? { demo: 1 } : {}} asChild>
                 <button style={{ ...row, padding: '0 5px 0 0', height: 72, gap: 18, fontFamily: 'system-ui',

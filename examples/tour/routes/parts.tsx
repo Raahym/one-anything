@@ -3,6 +3,7 @@ import * as UI from 'one/ui'
 import { useState } from 'react'
 import { accent, blue, button, column, ink, line, orange, Page, panel, row, useDemo, useTour } from '../tour'
 import { Seat } from '../Seat'
+import { Slide } from '../Slide'
 
 const routes = ['Milan', 'Vienna', 'Berlin']
 const control = { fontFamily: 'system-ui', fontSize: 17, color: accent, fontWeight: 600,
@@ -62,15 +63,7 @@ export default function Parts() {
           <Seat checked={windowSeat} change={setWindowSeat} />
         </div>
         <div style={{ ...row, marginTop: 14 }}>Passengers<span style={{ color: accent }}>{seats}</span></div>
-        <UI.Slider.Root value={seats} onValueChange={setSeats} min={1} max={6} step={1}>
-          <UI.Slider.Control style={{ ...row, height: 40, padding: '0 10px' }}>
-            <UI.Slider.Track style={{ height: 6, width: '100%', backgroundColor: line, borderRadius: 3 }}>
-              <UI.Slider.Indicator style={{ height: 6, borderRadius: 3, backgroundColor: blue }} />
-              <UI.Slider.Thumb aria-label="Passengers" style={{ height: 24, width: 24, top: -9,
-                backgroundColor: 'white', borderRadius: 12, boxShadow: '0 1px 7px #12285155' }} />
-            </UI.Slider.Track>
-          </UI.Slider.Control>
-        </UI.Slider.Root>
+        <Slide value={seats} change={setSeats} />
       </div>
       <UI.Sheet.Root open={open} onOpenChange={setOpen}>
         <UI.Sheet.Trigger style={button} onClick={() => One.Haptics.impact('medium')}>View ticket</UI.Sheet.Trigger>

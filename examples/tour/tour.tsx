@@ -48,6 +48,11 @@ export function Chevron({ back = false }) {
   )
 }
 
+// Native text is cut at the end of its box, so the last letter must not be pulled in.
+export function Tight({ children }: { children: string }) {
+  return <>{children.slice(0, -1)}<span style={{ letterSpacing: 0 }}>{children.slice(-1)}</span></>
+}
+
 export function Page({ title, copy, children, action }: {
   title: string, copy: string, children: ReactNode, action?: ReactNode
 }) {
@@ -74,7 +79,7 @@ export function Page({ title, copy, children, action }: {
           </div>}
         </div>
         <h1 style={{ flexShrink: 0, margin: '18px 0 8px', fontSize: size, fontWeight: 850,
-          letterSpacing: -size * 0.05, paddingRight: size * 0.1, lineHeight: 1.05 }}>{title}</h1>
+          letterSpacing: -size * 0.05, lineHeight: 1.05 }}><Tight>{title}</Tight></h1>
         <div style={{ flexShrink: 0, color: muted, fontSize: 17, letterSpacing: -0.35, marginBottom: 18 }}>{copy}</div>
         {children}
       </div>

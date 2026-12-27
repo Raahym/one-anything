@@ -71,7 +71,7 @@ jobs:
           #include <unistd.h>
           int main(int c, char **v) { CGPoint p = { atof(v[1]), atof(v[2]) }; for (int t = 1; t <= 2; t++) { CGEventRef e = CGEventCreateMouseEvent(NULL, t, p, 0); CGEventPost(kCGHIDEventTap, e); usleep(90000); } }
           C
-          system_profiler SPDisplaysDataType | grep Resolution || true
+          /tmp/click 512 430; sleep 6; screencapture -x /tmp/out/mac-solid.png
       - if: always()
         uses: actions/upload-artifact@v5
         with: { name: mac, path: /tmp/out }
