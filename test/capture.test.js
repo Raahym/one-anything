@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, test } from 'node:test'
-import { prepare } from '../src/capture.js'
+import { prepare, settle } from '../src/capture.js'
 import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { MORE_FAULTS, part, serve } from './fixtures/web/apps.js'
 
@@ -22,6 +22,24 @@ test('a request of a page that was left does not hold up the next page', async (
   assert.deepEqual([...t.inflight.keys()], ['old', 'document'])
   emit('Page.frameNavigated', { frame: { id: 'main', loaderId: 'second page' } })
   assert.deepEqual([...t.inflight.keys()], ['document'])
+})
+
+test('a page that was quiet before a step still gets time to react to it', async () => {
+  const on = new Map()
+  const page = {
+    on: (method, fn) => on.set(method, [...(on.get(method) ?? []), fn]),
+    send: async (method) => (method === 'Page.getFrameTree' ? { frameTree: { frame: { id: 'main' } } }
+      : method === 'Runtime.evaluate' ? { result: { value: [60_000, 0] } } : {}),
+  }
+  const t = await prepare(page, { viewport: { width: 390, height: 844 }, scheme: 'light', origin: 'http://localhost' })
+  t.lastNet = 0
+  const emit = (method) => { for (const fn of on.get(method)) fn({ frameId: 'main' }) }
+  // On a busy computer a click's navigation starts late.
+  let left = false
+  setTimeout(() => { left = true; emit('Page.frameStartedLoading') }, 150)
+  setTimeout(() => emit('Page.frameStoppedLoading'), 600)
+  assert.equal(await settle(page, t), true)
+  assert.ok(left && t.loaded, 'settled before the click opened the next page')
 })
 
 // The tests share only the recording, which each check copies: they run side by side.

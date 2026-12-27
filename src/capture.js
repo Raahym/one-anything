@@ -273,11 +273,13 @@ export async function prepare(page, { clock, viewport, scheme, origin }) {
  * then no longer waited for on later steps.
  */
 export async function settle(page, t, max = 10_000) {
-  const end = Date.now() + max
+  // Count from the step: a quiet page needs a moment to react to it.
+  const start = Date.now()
+  const end = start + max
   let timers = 0
   while (Date.now() < end) {
     await sleep(50)
-    if (!t.loaded || t.inflight.size || Date.now() - t.lastNet < QUIET) continue
+    if (!t.loaded || t.inflight.size || Date.now() - Math.max(t.lastNet, start) < QUIET) continue
     const state = await evaluate(page, `(() => { const k = globalThis.${KEY}; return k ? [k.quiet(), k.timers()] : [${QUIET}, 0] })()`).catch(() => [0, 0])
     timers = state[1]
     if (state[0] >= QUIET && !timers) return true

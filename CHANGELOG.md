@@ -5,6 +5,7 @@
 - `record` and `check` can sign in before each route and flow. Set `login` in one-anything.json and supply values through environment variables. Signed-in runs mask those values and omit screenshots.
 - `check` reports a missing or changed selection in `marks` when styling alone identifies a link, filter or tab. The design can change. Run `one-anything record` again for older recordings.
 - A page that is left while a request is still open no longer holds up the next one for ten seconds.
+- After a step, `record` and `check` wait for the page to react even if it was quiet before. On a busy computer a click could be judged before its page opened.
 - Names keep their spaces on server-rendered React pages. Chrome drops the space in `All<!-- --> <span>7</span>`, so a correct port was reported as different.
 - New examples: [Today](examples/today), a Vite app and its port (228 screens), and [Tour](examples/tour), one React codebase on iPhone, Mac and web.
 - [A benchmark](docs/benchmark.md) of One against React Router, Next.js, Expo and Blood.
