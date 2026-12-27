@@ -1,6 +1,6 @@
 {
   "note": "Written by one-anything record. Do not edit this folder by hand: record again instead.",
-  "salt": "78174aa125ddc13a2367cd5b1a993aa4",
+  "salt": "11f6e38b3dc2446670e050d097804872",
   "config": {
     "routes": [
       "/",
@@ -115,6 +115,6 @@
     "shots/0052.png": "1c74ab6e4daaed233ab2cec7ffd1c5edde21b3f9f0131f61a1a34986a8a13e1e",
     "shots/0053.png": "9a58567a487593e2350f1ab0a00d6cd5e5dc45d90f14d6b2654838b3ab40be33",
     "shots/0054.png": "9a58567a487593e2350f1ab0a00d6cd5e5dc45d90f14d6b2654838b3ab40be33",
-    "recording.json": "849feaaa38e4ff5d6c31255bf574ee20ad4530ea76e6f8b00bfdb2068d58c51e"
+    "recording.json": "2c172cf09f4bf6b64422678255073ddacc9ebfff0366b6e9325a655226483b0e"
   }
 }
