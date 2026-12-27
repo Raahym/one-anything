@@ -6,7 +6,7 @@ jobs:
   ios:
     runs-on: xcode-27
     env: { DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer }
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -25,22 +25,29 @@ jobs:
           xcrun simctl shutdown $ID; xcrun simctl boot $ID
           wait $BUILD
       - name: Photograph
+        timeout-minutes: 12
         run: |
-          mkdir -p /tmp/out && xcrun simctl bootstatus $ID -b >/dev/null
-          xcrun simctl status_bar $ID override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl install $ID "$(find /tmp/ios -name '*.app' | head -1)"
-          xcrun simctl launch $ID dev.oneanything.tour; sleep 12
-          xcrun simctl io $ID screenshot /tmp/out/first.png
+          # The simulator can hang: every command gets a limit, and a recording that does not stop is killed.
+          sim() { perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl "$@"; }
+          mkdir -p /tmp/out && perl -e 'alarm 300; exec @ARGV' xcrun simctl bootstatus $ID -b >/dev/null
+          sim status_bar $ID override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          sim install $ID "$(find /tmp/ios -name '*.app' | head -1)"
+          sim launch $ID dev.oneanything.tour; sleep 12
+          sim io $ID screenshot /tmp/out/first.png
           for s in light dark; do
-            xcrun simctl ui $ID appearance $s
+            sim ui $ID appearance $s
             for r in '' solid springs rows parts; do
-              xcrun simctl openurl $ID "tour://$r"; sleep 5
-              xcrun simctl io $ID screenshot /tmp/out/${r:-home}-$s.png
+              sim openurl $ID "tour://$r"; sleep 5
+              sim io $ID screenshot /tmp/out/${r:-home}-$s.png
             done
           done
           for r in '' solid springs rows parts; do
-            xcrun simctl openurl $ID "tour://$r?demo=1"; sleep 2
-            xcrun simctl io $ID recordVideo --codec h264 --force /tmp/out/${r:-home}.mp4 & P=$!; sleep 11; kill -INT $P; wait $P || true
+            sim openurl $ID "tour://$r?demo=1"; sleep 2
+            V=/tmp/out/${r:-home}.mp4; xcrun simctl io $ID recordVideo --codec h264 --force $V & P=$!
+            sleep 11; kill -INT $P
+            for i in $(seq 20); do kill -0 $P 2>/dev/null || break; sleep 1; done
+            if kill -9 $P 2>/dev/null; then echo "::warning::The recording of ${r:-home} did not stop"; rm -f $V; fi
+            wait $P || true
           done
       - if: always()
         run: xcrun simctl spawn $ID log show --last 10m --predicate 'process == "Tour"' --style compact 2>/dev/null | grep -iE "error|fault|exception" | tail -60 > /tmp/out/log.txt || true
