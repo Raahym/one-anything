@@ -40,8 +40,12 @@ export function useDemo(play: (step: number) => void, period: number) {
 }
 
 export function Chevron({ back = false }) {
-  return <span style={{ width: 10, height: 10, borderTop: '2.5px solid currentColor',
-    borderRight: '2.5px solid currentColor', transform: back ? 'rotate(-135deg)' : 'rotate(45deg)' }} />
+  return (
+    <svg width="12" height="18" viewBox="0 0 12 18" fill="none" aria-hidden="true">
+      <path d={back ? 'M10 2 3 9l7 7' : 'M2 2l7 7-7 7'} stroke="currentColor" strokeWidth="2.6"
+        strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
 }
 
 export function Page({ title, copy, children, action }: {
@@ -70,7 +74,7 @@ export function Page({ title, copy, children, action }: {
           </div>}
         </div>
         <h1 style={{ flexShrink: 0, margin: '18px 0 8px', fontSize: size, fontWeight: 850,
-          letterSpacing: -size * 0.066, lineHeight: 1.05 }}>{title}</h1>
+          letterSpacing: -size * 0.05, paddingRight: size * 0.1, lineHeight: 1.05 }}>{title}</h1>
         <div style={{ flexShrink: 0, color: muted, fontSize: 17, letterSpacing: -0.35, marginBottom: 18 }}>{copy}</div>
         {children}
       </div>

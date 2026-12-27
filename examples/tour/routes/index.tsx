@@ -68,16 +68,15 @@ export default function Home() {
       <div style={{ width: width - 44, position: 'relative', pointerEvents: 'none',
         marginTop: top + 14, marginLeft: inset.left, marginRight: inset.right }}>
         <h1 style={{ margin: 0, fontSize: title, lineHeight: 1, fontWeight: 900,
-          letterSpacing: -title * 0.083 }}>One</h1>
+          letterSpacing: -title * 0.06, paddingRight: title * 0.12 }}>One</h1>
         <div style={{ fontSize: 19, fontWeight: 550, letterSpacing: -0.5, marginTop: 10 }}>
           Drag the ink, then pick a scene.
         </div>
       </div>
       <div style={{ position: 'relative', width: width - 44, marginLeft: inset.left,
         marginRight: inset.right, marginBottom: bottom }}>
-        <UI.Glass variant="clear" tint="rgba(12,20,48,0.48)" style={{ borderRadius: 32,
-          border: '1px solid rgba(255,255,255,0.4)', pointerEvents: 'auto', overflow: 'hidden' }}>
-          <div style={{ ...column, padding: '4px 22px', backgroundColor: 'rgba(8,16,44,0.34)' }}>
+        <UI.Glass variant="clear" tint="rgba(12,20,48,0.3)" style={{ borderRadius: 32, pointerEvents: 'auto' }}>
+          <div style={{ ...column, padding: '4px 22px', borderRadius: 32 }}>
             {pages.map(([path, label], i) => (
               <Link key={path} href={path} searchParams={demo ? { demo: 1 } : {}} asChild>
                 <button style={{ ...row, padding: '0 5px 0 0', height: 72, gap: 18, fontFamily: 'system-ui',
