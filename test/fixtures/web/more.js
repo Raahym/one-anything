@@ -33,6 +33,7 @@ export const MORE = {
   routes: ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker'],
   flows: {
     'hover a link': ['open /filters', 'hover More'],
+    'a name with a gap': ['open /filters', 'click "Left 4"'],
     'link named like an option': ['open /states', 'click M'],
     search: ['open /search', 'type Search = milk'],
     sync: ['open /sync'],
@@ -89,7 +90,10 @@ function filters(fault, port, week = false) {
   const period = week && fault !== 'stuck on day' ? 'Week' : 'Day'
   const buttons = ['Day', 'Week', 'Month'].map((name) => `<button${name === period ? ' class="pick"' : ''}>${name}</button>`).join(' ')
   const style = port ? 'a { color: purple; text-decoration: none } .pick { text-decoration: underline }' : '.pick { border-bottom: 2px solid teal }'
+  // A server-rendered React page puts a comment between two texts. Chrome then drops the space from the name.
+  const gap = port ? '<!-- --> ' : ' '
   return page('Filters', `<ul>${bar}</ul>
+<div><button type="button" onclick="this.nextElementSibling.textContent = 'Shown'">Left${gap}<span>4</span></button><p></p></div>
 <div>${buttons}</div>
 <div role="tablist"><button role="tab">List</button> <button role="tab" class="selected">Grid</button></div>
 <div><button style="background: navy; color: white">Save</button> <button>Cancel</button></div>

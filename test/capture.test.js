@@ -4,7 +4,7 @@ import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { MORE_FAULTS, part, serve } from './fixtures/web/apps.js'
 
 // Frames, slots, states, hit tests and origins. The timing, dialog and secret pages are in late.test.js.
-const SOURCES = ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'link named like an option']
+const SOURCES = ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'a name with a gap', 'link named like an option']
 
 // The tests share only the recording, which each check copies: they run side by side.
 describe('what a screen captures, in headless Chrome', { skip, concurrency: true }, () => {
@@ -61,6 +61,12 @@ describe('what a screen captures, in headless Chrome', { skip, concurrency: true
       'marked "Grid" among "List", "Grid"',
     ])
     assert.deepEqual(screen('hover a link › 2. hover More').marks, s.marks)
+  })
+
+  test('a name keeps its space when a server puts a comment before it', async () => {
+    assert.ok(screen('/filters').controls.includes('button "Left 4"'))
+    const { code, out } = await h.call(h.copy(recorded, base), 'check', '--only', 'a name with a gap')
+    assert.equal(code, 0, out)
   })
 
   test('a mark that moved between buttons is still checked with --only', async () => {

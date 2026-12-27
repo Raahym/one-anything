@@ -263,6 +263,22 @@ export async function settle(page, t, max = 10_000) {
 
 const prop = (n, name) => n.properties?.find((p) => p.name === name)?.value?.value
 
+// Runs in the page. Server-rendered React writes {a} {b} as "a<!-- --> <!-- -->b", and Chrome leaves
+// a space next to a comment out of accessible names. Returns the texts of the elements around such spaces.
+function spaced() {
+  const texts = new Set()
+  const read = (doc) => {
+    const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.data.trim() || (n.previousSibling?.nodeType !== 8 && n.nextSibling?.nodeType !== 8)) continue
+      for (let el = n.parentElement; el && el !== doc.body && el.textContent.length < 1000; el = el.parentElement) texts.add(el.textContent)
+    }
+    for (const frame of doc.querySelectorAll('iframe')) try { if (frame.contentDocument) read(frame.contentDocument) } catch {}
+  }
+  read(document)
+  return [...texts]
+}
+
 /**
  * Accessibility tree nodes in document order, without ignored ones. Same-origin frames are
  * read too, where they sit, with a prefix that names the frame.
@@ -299,6 +315,12 @@ async function axNodes(page) {
     }
   }
   await read(null, '')
+  const squeeze = (s) => s.replace(/\s+/g, '')
+  const texts = new Map((await evaluate(page, `(${spaced})()`)).map((t) => [squeeze(t), clean(t)]))
+  if (texts.size) for (const n of out) {
+    const text = texts.get(squeeze(n.name))
+    if (text?.length > n.name.length) n.name = text
+  }
   return out
 }
 
