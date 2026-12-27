@@ -4,7 +4,7 @@ import { BASE, harness, readJson, skip } from './fixtures/web/harness.js'
 import { MORE_FAULTS, part, serve } from './fixtures/web/apps.js'
 
 // Frames, slots, states, hit tests and origins. The timing, dialog and secret pages are in late.test.js.
-const SOURCES = ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'a name with a gap', 'link named like an option']
+const SOURCES = ['/widgets', '/states', '/filters', '/week', '/marks', '/spaces', '/go', '/share', '/ticker', 'overlay', 'hover a link', 'a name with a gap', 'link named like an option']
 
 // The tests share only the recording, which each check copies: they run side by side.
 describe('what a screen captures, in headless Chrome', { skip, concurrency: true }, () => {
@@ -60,7 +60,35 @@ describe('what a screen captures, in headless Chrome', { skip, concurrency: true
       'marked "Day" among "Day", "Week", "Month"',
       'marked "Grid" among "List", "Grid"',
     ])
-    assert.deepEqual(screen('hover a link › 2. hover More').marks, s.marks)
+    const hovered = screen('hover a link › 2. hover More')
+    assert.deepEqual(hovered.marks, s.marks)
+    for (const group of ['"A", "B", "C"', '"D", "E", "F"', '"G", "H", "I"', '"Up", "Down"', '"More", "News", "Help"']) {
+      assert.ok(hovered.uncertain.includes(group), group)
+    }
+    assert.ok(screen('/marks').uncertain.includes('"Sun", "Moon"'))
+  })
+
+  test('marks can move to a child or pseudo-element, and on must be a whole class', () => {
+    assert.deepEqual(screen('/marks').marks, [
+      'marked "Red" among "Red", "Blue", "Green"',
+      'marked "Milk" among "Tea", "Milk", "Jam"',
+      'marked "East" among "East", "West", "North"',
+      ...['on', 'tab--active', 'is-active', 'nav-item_selected'].map((c) => `marked "${c}" among "${c}", "Other"`),
+    ])
+  })
+
+  test('a restored space belongs only to its element, even across frames', () => {
+    const s = screen('/spaces')
+    assert.deepEqual(s.headings, ['h2 "Check out"'])
+    assert.deepEqual(s.links, ['"Checkout" → /'])
+    assert.deepEqual(s.controls, ['button "Signin"', 'button "Paynow"', 'frame "Order" › button "Pay now"'])
+  })
+
+  test('spaces in many rows read the whole table only once per capture', async () => {
+    const dir = h.folder({ ...BASE, original: original.url, routes: ['/rows'] })
+    const r = await h.call(dir, 'record')
+    assert.equal(r.code, 0, r.out)
+    assert.ok(readJson(dir, 'recording', 'recording.json').screens[0].capture.text.includes('1 kg'))
   })
 
   test('a name keeps its space when a server puts a comment before it', async () => {

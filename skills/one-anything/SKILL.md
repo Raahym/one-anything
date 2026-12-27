@@ -87,13 +87,17 @@ Ordinary flows mask text typed into a password field as `(secret)`. Use test acc
 ## Pages behind a login
 
 Add a top-level `"login": ["open /login", "type Email = $APP_EMAIL", "type Password = $APP_PASSWORD", "click Sign in", "hover Sign out"]`.
-Adapt the targets to the app. End with a control that proves the login worked. Every typed
+**End with `hover` on a control only a signed-in user can reach.** Otherwise a silent
+refusal can make both apps pass while signed out. `record` warns if the last step isn't `hover`. Every typed
 value must be a whole `$NAME`. Have the user set the variables in the CLI or MCP server
 environment. Never ask for their values or put them in chat, files or tool arguments.
 Use one line and at least four characters after trimming so masking does not hide short words.
 
-Each route or flow signs in separately. A login error stops the run and names the app and
-step to fix. Only screens after login are compared. Login values appear as `<$APP_EMAIL>`
+Each route or flow signs in separately. A step continues after 10 seconds if the page keeps
+changing. A failed step or a visible password field at the end stops the run. The first
+page also fails if it redirects to the login path or hash, or shows a password field there.
+A trailing slash is ignored. A change-password form elsewhere is fine.
+Only screens after login are compared. Login values appear as `<$APP_EMAIL>`
 and similar placeholders. Screenshots are off for the whole run. Other data shown by
 the app can still appear in the report.
 
@@ -105,12 +109,14 @@ and `now` (port); `null` means the line is missing on that side. Fields: `status
 `title`, `lang`, `description`, `canonical`, `overflow`, `focus`, `settled`, `screen`.
 Fix the first different step of a flow first: later steps often follow from it.
 `step` on the port means a step failed there, usually a target the port names differently or lacks.
+Spaces Chrome drops next to HTML comments are restored in the name of the affected element.
 
 `marks` names a choice shown by styling alone. Keep the same item marked, even if you change
 a border to an underline. A missing or changed mark fails. Extra emphasis on the port is ignored.
 Open different filters directly so a mark can move between buttons. Focus, hover, disabled
-items and animations can hide a choice from this check. Look for explicit states in `links` and
-`controls`. Run `record` again for recordings made before `marks`.
+items, animations and explicit ARIA states make a group uncertain. The original records
+no mark for it. The port can omit that group's mark while it is uncertain. Explicit states
+are still checked in `links` and `controls`. Run `record` again for recordings made before `marks`.
 
 ## Pitfalls seen on real ports
 
@@ -129,7 +135,8 @@ items and animations can hide a choice from this check. Look for explicit states
 
 In your final report, say which routes and flows were played. A check with `only` covered
 that route or flow alone. Native targets (iOS, Android) were not run. Styling only helps
-identify marked choices, so ask the user to review the screenshots in `one-anything report`.
+identify marked choices. With `login` there are no screenshots to review, so inspect both apps
+directly. Otherwise review the screenshots in `one-anything report`.
 Speed was not measured. Server state, logins and data not set up the same way for both apps
 were not covered. Lines and fields unstable on the original were left out of the comparison.
 The check counts those screens as "not judged".

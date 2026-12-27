@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { UsageError } from './cli.js'
 import { loginSteps, parseStep } from './config.js'
-import { capture, clean, clearEvents, isPassword, prepare, settle, targets } from './capture.js'
+import { capture, clean, clearEvents, isPassword, prepare, settle, targets, visiblePassword } from './capture.js'
 
 const CLICKS = { hover: 0, click: 1, 'double-click': 2 }
 const TYPEABLE = ['textbox', 'searchbox', 'combobox', 'spinbutton']
@@ -52,8 +52,9 @@ function reaches(hit) {
   if (target.labels && [...target.labels].some((l) => l.contains(hit))) return ''
   if (target.tagName === 'LABEL' && target.control && (target.control === hit || target.control.contains(hit))) return ''
   const el = hit.nodeType === 1 ? hit : hit.parentElement
-  const text = String(el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40)
-  return `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${[...el.classList].map((c) => `.${c}`).join('')}>${text ? ` "${text}"` : ''}`
+  const text = (el.getAttribute('aria-label') || el.innerText || '').replace(/\s+/g, ' ').trim()
+  const tag = `<${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${[...el.classList].map((c) => `.${c}`).join('')}>`
+  return { tag, text }
 }
 
 async function pointAt(page, backendNodeId, name) {
@@ -76,11 +77,11 @@ async function pointAt(page, backendNodeId, name) {
       const r = await page.send('Runtime.callFunctionOn', {
         objectId: await object(backendNodeId), functionDeclaration: reaches.toString(), arguments: [{ objectId: await object(hit.backendNodeId) }], returnByValue: true,
       })
-      cover = clean(r.result?.value)
+      cover = r.result?.value
     } catch {
-      cover = 'something the browser could not name'
+      cover = { tag: 'something the browser could not name', text: '' }
     }
-    if (cover) throw new Error(`"${name}" is covered by ${cover}, so the pointer cannot reach it`)
+    if (cover) throw Object.assign(new Error('Covered target'), { cover: { name, ...cover } })
   }
   return at
 }
@@ -142,47 +143,114 @@ export const SECRET = '(secret)'
 /** The step as shown in `where`: text typed into a password field is masked. */
 export const shown = (step, secret) => (secret ? `${step.text.slice(0, step.text.indexOf(' = ') + 3)}${SECRET}` : step.text)
 
-// A URL may escape only some characters. Match the escapes without folding the case of the secret.
-const entities = { '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": 'apos' }
-const hex = (s) => s.replace(/[a-f]/g, (c) => `[${c}${c.toUpperCase()}]`)
-
-function character(c) {
-  const literal = c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const url = [...Buffer.from(c)].map((b) => '%' + hex(b.toString(16).padStart(2, '0'))).join('')
-  const code = c.codePointAt(0)
-  const forms = [url, `&#0*${code};`, `&#[xX]0*${hex(code.toString(16))};`]
-  if (entities[c]) forms.push(`&${entities[c]};`)
-  if (c === ' ') forms.push('\\+')
-  return `(?:${forms.join('|')}|${literal})`
+// Decode a layer for matching only. Map its boundaries back to the original string
+// so the surrounding text keeps its spelling, even for JSON inside a URL.
+function decode({ text, offsets }, pattern, read) {
+  if (!pattern.test(text)) return
+  pattern.lastIndex = 0
+  const map = new Uint32Array(text.length + 1)
+  let from = 0
+  let to = 0
+  const copy = (end) => {
+    for (; from < end; from++) map[to++] = offsets ? offsets[from] : from
+  }
+  const decoded = text.replace(pattern, (part, at) => {
+    const value = read(part)
+    copy(at)
+    for (let i = 0; i < value.length; i++) map[to++] = offsets ? offsets[at] : at
+    from += part.length
+    return value
+  })
+  copy(text.length + 1)
+  return { text: decoded, offsets: map }
 }
 
-/** Replace secrets in every string, longest first, without matching inside a replacement. */
+const urlEscape = /%[c-f][\da-f](?:%[89ab][\da-f]){1,3}|%[\da-f]{2}/gi
+function urlChar(s) {
+  try { return decodeURIComponent(s) } catch { return s }
+}
+
+const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+const jsonEscape = /\\(?:["\\/]|u[\da-f]{4})/gi
+const htmlEscape = /&(?:amp|lt|gt|quot|apos|nbsp|#(?:\d+|x[\da-f]+));/gi
+function unescapeChar(s) {
+  if (s[0] === '\\') return s.length === 2 ? s[1] : String.fromCharCode(parseInt(s.slice(2), 16))
+  const key = s.slice(1, -1).toLowerCase()
+  if (key[0] !== '#') return entities[key]
+  const code = key[1] === 'x' ? parseInt(key.slice(2), 16) : Number(key.slice(1))
+  return code <= 0x10ffff ? String.fromCodePoint(code) : s
+}
+
+// Keep offsets unchanged when folding dotted I. A form can write a space as "+".
+const fold = (s) => s.replace(/\u0130/g, 'i').replace(/[^\S ]/g, ' ').toLowerCase()
+
+function redact(text, values) {
+  const hits = []
+  const find = ({ text, offsets }) => {
+    const lower = fold(text)
+    for (const { needle, label } of values) {
+      for (let i = lower.indexOf(needle); i >= 0; i = lower.indexOf(needle, i + 1)) {
+        const end = i + needle.length
+        hits.push({ start: offsets ? offsets[i] : i, end: offsets ? offsets[end] : end, label })
+      }
+    }
+  }
+  const search = (source) => {
+    find(source)
+    for (const pattern of [htmlEscape, jsonEscape]) {
+      const plain = decode(source, pattern, unescapeChar)
+      if (plain) find(plain)
+    }
+  }
+  let source = { text }
+  search(source)
+  // Remove repeated escaping in one pass unless a value itself contains an escape.
+  if (text.includes('%25') && !values.some((v) => /%[\da-f]{2}/i.test(v.needle))) {
+    source = decode(source, /%(?:25)+(?=[\da-f]{2})/gi, () => '%') ?? source
+  }
+  while (source.text.includes('%')) {
+    const next = decode(source, urlEscape, urlChar)
+    if (!next || next.text.length === source.text.length) break
+    search(next)
+    source = next
+  }
+  if (!hits.length) return text
+
+  // A shorter value can start first and overlap a longer one. Hide their union.
+  hits.sort((a, b) => a.start - b.start || b.end - a.end)
+  let out = ''
+  let next = 0
+  for (const { start, end, label } of hits) {
+    if (start >= next) out += text.slice(next, start) + label
+    next = Math.max(next, end)
+  }
+  return out + text.slice(next)
+}
+
+/** Replace secrets in every string, without matching inside a replacement. */
 export function mask(value, secrets, login = []) {
   const all = [...login.filter((s) => s.kind === 'type'), ...secrets.map((value) => ({ value }))]
   if (!all.length) return value
-  all.sort((a, b) => b.value.length - a.value.length)
-  const patterns = all.map(({ value }) => {
-    const forms = [...new Set([value, clean(value)])].filter(Boolean)
-    return `(${forms.map((s) => [...s].map(character).join('')).join('|')})`
+  const values = all.flatMap(({ value, name }) => {
+    const forms = new Set([value, clean(value), value.toLowerCase(), value.toUpperCase()].map(fold))
+    for (const s of forms) if (s.includes(' ')) forms.add(s.replaceAll(' ', '+'))
+    return [...forms].filter(Boolean).map((needle) => ({ needle, label: name ? '<$' + name + '>' : SECRET }))
   })
-  let pattern
-  const replace = (_, ...groups) => {
-    const { name } = all[groups.findIndex((g) => g !== undefined)]
-    return name ? `<$${name}>` : SECRET
-  }
   const go = (v) => {
-    if (typeof v === 'string') return v.replace(pattern, replace)
+    if (typeof v === 'string') return redact(v, values)
     if (Array.isArray(v)) return v.map(go)
     if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x)]))
     return v
   }
-  // Chrome can echo long tokens. A regex size error includes the pattern itself.
-  try {
-    pattern = new RegExp(patterns.join('|'), 'g')
-    return go(value)
-  } catch {
-    throw new UsageError('Could not mask the typed values. Use shorter test credentials.')
-  }
+  return go(value)
+}
+
+// A cut through an echoed value would leave a fragment that mask cannot recognise.
+function stepError(error) {
+  if (typeof error === 'string') return clean(error)
+  const { name, tag, text } = error
+  const label = clean(text).slice(0, 40)
+  return clean(`"${name}" is covered by ${tag}${label ? ` "${label}"` : ''}, so the pointer cannot reach it`)
 }
 
 function loginError(job, index, reason) {
@@ -194,22 +262,28 @@ async function signIn(page, t, job, base) {
   for (const [i, step] of job.login.entries()) {
     try {
       await act(page, t, step, base, { secrets: [] })
-      if (!await settle(page, t)) throw new Error('The page did not settle.')
+      await settle(page, t)
       if (t.status >= 400) throw new Error(`The page returned HTTP ${t.status}.`)
-      // A page can probe for an existing session before the user submits anything.
-      if (step.kind !== 'open' && [...t.failed].some((s) => /^(401|403) /.test(s))) throw new Error('The app refused the request.')
+      if (i === job.login.length - 1 && await visiblePassword(page)) {
+        throw new Error('A password field is still visible. Check the account and login steps.')
+      }
       clearEvents(t)
     } catch (e) {
-      throw loginError(job, i, mask(clean(e.message), [], job.login))
+      throw loginError(job, i, stepError(mask(e.cover ?? e.message, [], job.login)))
     }
   }
 }
 
-function backAtLogin(path, login, requested, base) {
-  if (!path) return false
-  // Same-origin paths are already relative to the app. A path can itself begin with "//".
-  const here = path.split(/[?#]/, 1)[0]
-  return here === new URL(login, base).pathname && here !== new URL(requested, base).pathname
+async function backAtLogin(page, path, login, requested, base) {
+  if (!path?.startsWith('/')) return false
+  const start = new URL(login, base)
+  const route = (url) => {
+    const hash = url.hash.slice(1).split('?')[0]
+    return (hash.startsWith('/') || (start.hash && hash) ? hash : url.pathname).replace(/\/$/, '')
+  }
+  // A path can itself begin with "//". Keep it on the app's origin.
+  if (route(new URL(start.origin + path)) !== route(start)) return false
+  return route(new URL(requested, base)) !== route(start) || await visiblePassword(page)
 }
 
 async function runJob(browser, job, base, clock, env) {
@@ -223,13 +297,13 @@ async function runJob(browser, job, base, clock, env) {
     if (job.login.length) await signIn(page, t, job, base)
     for (const [i, step] of job.steps.entries()) {
       let error = ''
-      try { await act(page, t, step, base, { ...state, index: i }) } catch (e) { error = clean(e.message) }
+      try { await act(page, t, step, base, { ...state, index: i }) } catch (e) { error = e.cover ?? e.message }
       const secret = job.secrets ? job.secrets.includes(i) : state.found.includes(i)
       const settled = await settle(page, t)
       let shot
       try { shot = await capture(page, t, origin, !job.login.length) } catch (e) { shot = { capture: {}, png: null }; error ||= `Could not capture the screen: ${clean(e.message)}` }
       Object.assign(shot.capture, { step: error, settled: settled ? 'yes' : 'no' })
-      if (!i && job.login.length && backAtLogin(shot.capture.path, job.login[0].path, step.path, base)) {
+      if (!i && job.login.length && await backAtLogin(page, shot.capture.path, job.login[0].path, step.path, base)) {
         throw loginError(job, job.login.length - 1, 'The app sent the browser back to login. Check the account and login steps.')
       }
       const where = job.kind === 'route' ? job.source : `${job.source} › ${i + 1}. ${shown(step, secret)}`
@@ -296,11 +370,15 @@ export async function play(browser, config, base, { only, concurrency = 6, secre
   const chosen = secrets ?? env.secrets
   jobs.forEach((job, j) => {
     const steps = chosen.filter((s) => s.source === job.source).map((s) => s.step)
-    if (!steps.length && !login.length) return
     const values = steps.map((k) => job.steps[k]?.value).filter((v) => v?.trim())
     results[j].forEach((screen, k) => {
       if (job.kind === 'flow') screen.where = `${job.source} › ${k + 1}. ${shown(job.steps[k], steps.includes(k))}`
-      screen.capture = mask(screen.capture, values, login)
+      const c = mask(screen.capture, values, login)
+      c.step = stepError(c.step)
+      const firstLine = (s) => clean(s.split('\n', 1)[0])
+      for (const key of ['errors', 'console']) if (c[key]) c[key] = [...new Set(c[key].map(firstLine))]
+      if (c.dialogs) c.dialogs = c.dialogs.map(firstLine)
+      screen.capture = c
     })
   })
   const screens = results.flat()

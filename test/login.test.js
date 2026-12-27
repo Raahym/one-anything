@@ -32,14 +32,35 @@ test('mask handles overlapping values, mixed URL escapes and HTML entities', () 
     ['<$LONG>', '<$LONG>', '<$LONG>', '<$SHORT>'])
 })
 
-test('a long token is masked or fails without printing the pattern', () => {
-  const token = 'secret'.repeat(2000)
-  let masked
-  try { masked = mask(token, [token]) } catch (e) {
-    assert.ok(e instanceof UsageError && !e.message.includes('secret'))
-    return
+test('mask hides case changes, repeated URL escapes, JSON and non-breaking spaces', () => {
+  const value = 'Ada "a\\b/c"@é.test'
+  const json = JSON.stringify(value).slice(1, -1).replace('/', '\\/')
+  const url = encodeURIComponent(encodeURIComponent(encodeURIComponent(json)))
+  for (const form of [value.toLowerCase(), value.toUpperCase(), value.replace(' ', '\u00a0'), json,
+    json.replace('A', '\\u0041').replace('é', '\\u00e9'), url, encodeURIComponent(value.toUpperCase())]) {
+    assert.equal(mask('x:' + form + ':y', [value]), 'x:(secret):y')
   }
-  assert.equal(masked, '(secret)')
+})
+
+test('mask covers the union of overlapping values without eating adjacent text', () => {
+  const values = ['admin', 'min-Tr0ub4dor']
+  for (const s of ['admin-Tr0ub4dor', 'AD%256din-Tr0ub4dor']) {
+    assert.equal(mask('[' + s + ']admin', values), '[(secret)](secret)')
+  }
+  assert.equal(mask('abababa', ['ababa']), '(secret)')
+})
+
+test('a secret can contain literal URL, JSON or HTML escapes', () => {
+  const value = 'test%20&amp;\\u0041"'
+  for (const s of [encodeURIComponent(encodeURIComponent(value)), JSON.stringify(value).slice(1, -1), value.replace('&', '&amp;')]) {
+    assert.equal(mask(s, [value]), '(secret)')
+  }
+})
+
+test('a long token is masked even in a large capture', () => {
+  const token = 'secret'.repeat(2000)
+  const prefix = 'row &lt; %61 '.repeat(125000)
+  assert.equal(mask(prefix + token, [token]).slice(prefix.length), '(secret)')
 })
 
 function noLeaks(dir, output, sessions) {
@@ -62,6 +83,7 @@ describe('pages behind a login', { skip, concurrency: true }, () => {
     recorded = h.folder(base)
     const r = await h.call(recorded, 'record')
     noLeaks(recorded, r.out, original.sessions)
+    assert.equal(r.out.match(/^The last login step does not prove that the login worked\. End with a step like: hover Sign out$/gm)?.length, 1)
     assert.equal(r.code, 0, r.out)
   })
   after(async () => {
@@ -96,7 +118,7 @@ describe('pages behind a login', { skip, concurrency: true }, () => {
     assert.match(r.out, /"login".*changed.*record again/i)
   })
 
-  for (const fault of ['missing button', 'rejected', 'no cookie']) {
+  for (const fault of ['missing button', 'rejected', 'no cookie', '422', 'slash', 'nested', 'login toast']) {
     test(`login stops at one error on either app: ${fault}`, async () => {
       const app = await privateApp(fault)
       try {
@@ -107,11 +129,60 @@ describe('pages behind a login', { skip, concurrency: true }, () => {
           assert.equal(r.code, 2, r.out)
           assert.equal(r.out.match(/Login failed/g)?.length, 1)
           assert.match(r.out, cmd === 'record' ? /original.*step 4/ : /port.*step 4/)
+          if (fault === '422' || fault === 'nested') assert.match(r.out, /password field is still visible/)
+          if (fault === 'login toast') {
+            assert.match(r.out, /covered by .*<\$TEST_EMAIL>/)
+            assert.doesNotMatch(r.out, /ada\+test/)
+          }
           assert.ok(!existsSync(join(dir, cmd === 'record' ? 'recording' : '.one-anything')))
         }
       } finally { await app.close() }
     })
   }
+
+  test('a hash redirect and a requested login page still showing the form both fail', async () => {
+    for (const [fault, path, route] of [['hash', '/#/login', '/#/account'], ['no cookie', '/login', '/login']]) {
+      const app = await privateApp(fault)
+      try {
+        const dir = h.folder({ ...BASE, original: app.url, login: ['open ' + path, ...login.slice(1)], routes: [route] })
+        const r = await h.call(dir, 'record')
+        assert.equal(r.code, 2, r.out)
+        assert.match(r.out, /back to login/)
+      } finally { await app.close() }
+    }
+  })
+
+  test('a refused widget and a change-password page are fine, and hover proves login', async () => {
+    const app = await privateApp()
+    try {
+      const dir = h.folder({ ...BASE, original: app.url, login: [...login, 'hover Sign out'], routes: ['/change'] })
+      const r = await h.call(dir, 'record')
+      assert.equal(r.code, 0, r.out)
+      assert.doesNotMatch(r.out, /does not prove/)
+    } finally { await app.close() }
+  })
+
+  test('a login page that keeps changing can still sign in', async () => {
+    const app = await privateApp('busy')
+    try {
+      const r = await h.call(h.copy(recorded, base), 'check', '--url', app.url, '--only', '/account')
+      assert.equal(r.code, 0, r.out)
+    } finally { await app.close() }
+  })
+
+  test('a cover in a flow is masked before shortening it in differences and the report', async () => {
+    const app = await privateApp('flow toast')
+    try {
+      const dir = h.copy(recorded, base)
+      const r = await h.call(dir, 'check', '--url', app.url, '--only', 'finish')
+      assert.equal(r.code, 1, r.out)
+      assert.match(r.out, /covered by .*<\$TEST_EMAIL>/)
+      assert.equal((await h.call(dir, 'report')).code, 0)
+      for (const file of ['check.json', 'report.html']) {
+        assert.doesNotMatch(r.out + readFileSync(join(dir, '.one-anything', file), 'utf8'), /ada\+test/)
+      }
+    } finally { await app.close() }
+  })
 
   test('a different account is caught without leaking values in differences or the report', async () => {
     const app = await privateApp('other account')

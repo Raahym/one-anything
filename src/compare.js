@@ -92,7 +92,10 @@ export function compare(original, port, { accept = [], unstable = [], bothWays =
       if (LISTS.includes(what)) {
         for (const [was, now] of diffLists(x ?? [], y ?? [])) {
           // A redesign may add emphasis. Between two runs of the original, additions still count.
-          if (what === 'marks' && was === null && !bothWays) continue
+          if (what === 'marks' && !bothWays) {
+            if (was === null) continue
+            if (now === null && b.capture?.uncertain?.includes(was.replace(/(^| › )marked ".*?" among /, '$1'))) continue
+          }
           if (!shaky({ ...at, what, was, now })) out.push({ ...at, what, was, now })
         }
       } else if ((x ?? '') !== (y ?? '')) out.push({ ...at, what, was: x ?? '', now: y ?? '' })

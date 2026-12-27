@@ -24,6 +24,18 @@ test('extra emphasis on the port is fine, but a changed or missing mark fails', 
   assert.deepEqual(diff([]), [['marks', 'A', null]])
 })
 
+test('only an uncertain group on the port excuses its missing mark', () => {
+  const group = '"All", "Done"'
+  const mark = 'marked "Done" among ' + group
+  const original = [screen({ marks: [mark] })]
+  const port = (uncertain, marks = []) => [screen({ marks, uncertain })]
+  assert.deepEqual(compare(original, port([group])), [])
+  assert.equal(unstableBetween(original, port([group]))[0].what, 'marks')
+  assert.equal(compare(original, port([]))[0].was, mark)
+  assert.equal(compare(original, port(['frame "X" › ' + group]))[0].was, mark)
+  assert.equal(compare(original, port([group], ['marked "All" among ' + group]))[0].was, mark)
+})
+
 test('a mark in only one original run is unstable, even if it appeared second', () => {
   const a = [screen({ marks: ['A'] })]
   const b = [screen({ marks: ['Extra', 'A'] })]

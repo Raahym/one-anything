@@ -64,6 +64,16 @@ describe('record and check in headless Chrome', { skip, concurrency: true }, () 
 
   // The planted faults are in faults.test.js, which has its own Chrome.
 
+  test('events mask a value split across lines before keeping only the first line', async () => {
+    const dir = h.folder({ ...BASE, original: original.url, routes: [], flows: { echo: ['open /echo', 'type Password = split here'] } })
+    const r = await h.call(dir, 'record')
+    assert.equal(r.code, 0, r.out)
+    const c = readJson(dir, 'recording', 'recording.json').screens.at(-1).capture
+    assert.deepEqual(c.console, ['(secret)'])
+    assert.deepEqual(c.dialogs, ['alert: (secret)'])
+    assert.match(c.errors[0], /Error: \(secret\)$/)
+  })
+
   test('an exact accept entry lets a difference pass; an unused one fails', async () => {
     const app = await serve('port', 'wrong title')
     try {

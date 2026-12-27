@@ -127,6 +127,9 @@ export async function run(argv, io) {
     for (const s of previous.screens) s.png = s.shot ? readFileSync(join(opts.dir, 'recording', s.shot)) : null
   }
   const login = loginSteps(config)
+  if (login.length && login.at(-1).kind !== 'hover') {
+    io.out('The last login step does not prove that the login worked. End with a step like: hover Sign out\n')
+  }
   await reachable(base)
   const browser = io.browser ?? (await launch())
   const env = {}

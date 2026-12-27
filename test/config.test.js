@@ -62,7 +62,10 @@ test('loadConfig reads one-anything.json and explains a missing or broken file',
   try {
     throwsUsage(() => loadConfig(dir), /No one-anything.json/)
     writeFileSync(join(dir, 'one-anything.json'), '{ nope')
-    throwsUsage(() => loadConfig(dir), /not valid JSON/)
+    throwsUsage(() => loadConfig(dir), /not valid JSON at position 2/)
+    writeFileSync(join(dir, 'one-anything.json'), '{\n  "login": ["literal-secret",]}')
+    assert.throws(() => loadConfig(dir), (e) => e instanceof UsageError &&
+      /position 31\b/.test(e.message) && !e.message.includes('literal-secret'))
     writeFileSync(join(dir, 'one-anything.json'), JSON.stringify({ original: 'http://localhost:3000', routes: ['/about'] }))
     assert.deepEqual(loadConfig(dir).routes, ['/about'])
   } finally {

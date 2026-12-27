@@ -53,13 +53,18 @@ line without control characters, at least four characters after trimming. Maskin
 value could hide differences in unrelated words. Missing, empty or invalid values stop the
 command before Chrome starts. Never put values in the config, command line or MCP arguments.
 
-Each route or flow signs in first in its own fresh context, on both runs of the original
-and on the port. Each login step settles, including the last. A failed step stops the command
-with the app and step number. A redirect from the first requested page back to the login
-path also stops it. If the app can silently refuse a login, finish with a step that needs
-a signed-in control, like `hover Sign out` above. Only the screens after login count and
-are compared. Changing a login step or variable name requires a new recording. Rotating
-the value of a variable does not.
+**End with `hover Sign out` or another control only a signed-in user can reach.**
+An app can silently refuse a login and show a public page. Without that proof, both apps
+could pass while signed out. `record` warns if the last step isn't `hover`.
+
+Each route or flow signs in separately on both apps. Each step waits up to 10 seconds
+for the page to settle, then continues. A failed step or a visible password field after
+the last step stops the run. So does a redirect back to the login path or hash on the
+first page, ignoring a trailing slash. If you requested the login page itself, a visible
+password field there stops the run. A change-password form elsewhere is fine.
+
+Only screens after login are compared. Changing a step or variable name requires a new
+recording. Rotating the value of a variable does not.
 
 ## What is recorded
 
@@ -104,8 +109,10 @@ For each screen:
 | `focus` | the focused element's role and name |
 | `step` | why a flow step failed, if it did |
 
-Roles and names for links and controls come from Chrome's accessibility tree. A PNG screenshot is
-kept for the report, never compared. With `login`, screenshots are disabled because pixels can show secrets.
+Roles and names for links and controls come from Chrome's accessibility tree.
+When Chrome drops a space next to an HTML comment, the check restores it in that element's name.
+Screenshots are kept for the report and never compared. With `login`, screenshots are off
+because they can show secrets.
 
 ### Choices shown by styling
 
@@ -113,7 +120,8 @@ For `marks`, Chrome looks at visible sibling links, tabs or buttons with matchin
 including one per direct wrapper in a list, navigation bar or tab list. Each needs a distinct
 `aria-label` or visible text. Exactly one must stand out and all the rest must look alike.
 The check uses colour, background, borders, outline, font weight, text decoration, opacity and
-box shadow on the item and its wrapper. Chrome hides visited-link colours from page scripts.
+box shadow on the item, its wrapper and its first 20 descendants. It also checks
+`::before` and `::after` when they draw content. Chrome hides visited-link colours from page scripts.
 Only the names are kept, so a border can become an underline.
 
 For a pair, either item could be the choice. Exactly one needs a class such as `active` or
@@ -122,9 +130,9 @@ clue or a mark that moves between the same buttons at the same viewport and colo
 Otherwise a primary Save or a red Delete could look selected. Open each filter directly to
 show the change. Once recorded, the same choice can be recognised on a single screen with `--only`.
 
-The whole group is left out if an item or wrapper is focused, hovered, disabled, animating
-or has `aria-current`, `aria-selected` or `aria-pressed`. Explicit states stay in `links` and
-`controls`. This can miss a real choice, especially just after a click.
+Focus, hover, disabled items, animations and explicit ARIA states make a group uncertain.
+The original records no mark for it. On the port, a missing mark for that same group is
+skipped. Explicit states are still checked in `links` and `controls`.
 
 A missing or changed mark fails. An extra mark on the port alone is ignored because a redesign
 can add emphasis. Between the two plays of the original, a mark that appears or disappears is
@@ -150,8 +158,8 @@ when it runs on a different one, because text widths and accessible names can di
 ### Secrets
 
 Login values echoed by the app are replaced with their variable names, like `<$APP_EMAIL>`,
-before comparison or output. This includes URL and form encoding, HTML escaping and collapsed
-spaces. The browser keeps the session in its private context. one-anything never reads or
+before comparison or output. This includes case changes, URL and form encoding, JSON and HTML
+escapes and collapsed spaces. The browser keeps the session in its private context. one-anything never reads or
 exports cookies or browser storage. Use test data throughout. Other data the page displays,
 including a token the app generates and prints itself, can appear in the recording.
 
@@ -191,7 +199,7 @@ and a normal exit also delete the profile; after a hard kill the next run delete
 
 - Routes and flows you did not list. Only what is played is checked.
 - Native targets. This checks the web build; iOS and Android are not run.
-- Looks. Apart from identifying marked choices, the check leaves visual review to you. See the screenshots in the report.
+- Looks. Review the screenshots in the report. With `login` there are no screenshots to review, so inspect both apps directly.
 - Speed. Load time and responsiveness are not measured.
 - Anything that needs a server state, a login or data you did not set up the same way for both apps.
 - Lines and fields that were unstable on the original.

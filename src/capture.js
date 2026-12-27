@@ -64,21 +64,31 @@ export function initScript(clock, seed = 1) {
 // Runs in the page. Only the names leave it. Chrome hides :visited colours from getComputedStyle.
 function marked(items) {
   const style = (el) => {
-    const s = el.ownerDocument.defaultView.getComputedStyle(el)
+    const view = el.ownerDocument.defaultView
+    const s = view.getComputedStyle(el)
+    const pseudo = (part) => {
+      const p = view.getComputedStyle(el, part)
+      if (p.content === 'none' || p.content === 'normal') return null
+      return [p.content, p.color, p.background, p.borderTop, p.borderRight, p.borderBottom, p.borderLeft, p.width, p.height]
+    }
     return [s.color, s.backgroundColor, s.backgroundImage, s.borderTop, s.borderRight, s.borderBottom,
-      s.borderLeft, s.outline, s.fontWeight, s.textDecoration, s.opacity, s.boxShadow]
+      s.borderLeft, s.outline, s.fontWeight, s.textDecoration, s.opacity, s.boxShadow, pseudo('::before'), pseudo('::after')]
   }
   const uncertain = (el) => el.matches(':hover, :focus-within, :disabled, [disabled], [aria-disabled="true"], [aria-current], [aria-selected], [aria-pressed]')
     || el.getAnimations().some((a) => a.playState === 'running' || a.pending)
-  const hint = (el) => /(^|[\s_-])(active|selected|current|chosen|on)($|[\s_-])/i.test(el.className)
+  const hint = (el) => [...el.classList].some((c) => /^on$|(?:^|[-_])(active|selected|current|chosen)$/i.test(c))
   const first = items[0]
   if (items.length < 2 || items.some((i) => i.kind !== first.kind || i.markup !== first.markup)) return
   const names = items.map((i) => i.name)
   if (names.includes('') || new Set(names).size !== names.length) return
+  const among = names.map((n) => `"${n}"`).join(', ')
   const styles = []
   const hints = []
   for (const { parts } of items) {
-    if (parts.some(uncertain)) return
+    // A port can draw the underline inside the link. Bound the work for large cards.
+    const walker = parts[0].ownerDocument.createTreeWalker(parts[0], NodeFilter.SHOW_ELEMENT)
+    for (let i = 0; i < 20 && walker.nextNode(); i++) parts.push(walker.currentNode)
+    if (parts.some(uncertain)) return { uncertain: first.prefix + among }
     styles.push(JSON.stringify(parts.map(style)))
     hints.push(parts.some(hint))
   }
@@ -91,7 +101,6 @@ function marked(items) {
     index = styles.findIndex((s) => s !== common)
   }
   if (index < 0 || styles.indexOf(styles[index]) !== styles.lastIndexOf(styles[index])) return
-  const among = names.map((n) => `"${n}"`).join(', ')
   const line = first.prefix + `marked "${names[index]}" among ${among}`
   const tentative = first.kind === 'button' && hinted !== index
   return { line, group: tentative ? first.prefix + among : '' }
@@ -188,7 +197,18 @@ async function evaluate(page, expression) {
   return r.result.value
 }
 
-const firstLine = (s) => clean(String(s ?? '').split('\n')[0])
+// Runs in the page. A hidden frame can contain fields that look visible inside it.
+function hasPassword(root = document) {
+  const visible = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && el.getClientRects().length
+  for (const el of root.querySelectorAll('*')) {
+    if (el.matches('input[type=password]') && visible(el)) return true
+    if (el.shadowRoot && hasPassword(el.shadowRoot)) return true
+    if (el.tagName === 'IFRAME' && visible(el) && el.contentDocument && hasPassword(el.contentDocument)) return true
+  }
+  return false
+}
+
+export const visiblePassword = (page) => evaluate(page, `(${hasPassword})()`)
 
 /** Set up a fresh page: emulation, the init script, and listeners for status, errors, dialogs and requests. */
 export async function prepare(page, { clock, viewport, scheme, origin }) {
@@ -224,12 +244,12 @@ export async function prepare(page, { clock, viewport, scheme, origin }) {
   page.on('Page.frameStartedLoading', (p) => { if (p.frameId === t.frameId) t.loaded = false })
   page.on('Page.frameStoppedLoading', (p) => { if (p.frameId === t.frameId) t.loaded = true })
   page.on('Page.javascriptDialogOpening', (p) => {
-    if (p.type !== 'beforeunload') t.dialogs.push(`${p.type}: ${firstLine(p.message)}`)
+    if (p.type !== 'beforeunload') t.dialogs.push(`${p.type}: ${p.message}`)
     page.send('Page.handleJavaScriptDialog', { accept: true, promptText: p.defaultPrompt ?? '' }).catch(() => {})
   })
-  page.on('Runtime.exceptionThrown', (p) => t.errors.push(firstLine(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text)))
+  page.on('Runtime.exceptionThrown', (p) => t.errors.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text))
   page.on('Runtime.consoleAPICalled', (p) => {
-    if (p.type === 'error') t.console.push(firstLine(p.args.map((a) => a.value ?? a.description ?? '').join(' ')))
+    if (p.type === 'error') t.console.push(p.args.map((a) => a.value ?? a.description ?? '').join(' '))
   })
   await Promise.all(['Page.enable', 'Network.enable', 'Runtime.enable', 'DOM.enable'].map((m) => page.send(m)))
   t.frameId = (await page.send('Page.getFrameTree')).frameTree.frame.id
@@ -264,26 +284,35 @@ export async function settle(page, t, max = 10_000) {
 const prop = (n, name) => n.properties?.find((p) => p.name === name)?.value?.value
 
 // Runs in the page. Server-rendered React writes {a} {b} as "a<!-- --> <!-- -->b", and Chrome leaves
-// a space next to a comment out of accessible names. Returns the texts of the elements around such spaces.
+// a space next to a comment out of accessible names. Keep each text with the element it names.
 function spaced() {
-  const texts = new Set()
+  const seen = new Set()
+  const pairs = []
   const read = (doc) => {
     const walker = doc.createTreeWalker(doc, NodeFilter.SHOW_TEXT)
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (n.data.trim() || (n.previousSibling?.nodeType !== 8 && n.nextSibling?.nodeType !== 8)) continue
-      for (let el = n.parentElement; el && el !== doc.body && el.textContent.length < 1000; el = el.parentElement) texts.add(el.textContent)
+      for (let el = n.parentElement; el && el !== doc.body && !seen.has(el); el = el.parentElement) {
+        // Remember large ancestors too. Reading a whole table once per row is quadratic.
+        seen.add(el)
+        const text = el.textContent
+        if (text.length >= 1000) break
+        if (el.matches('a, button, h1, h2, h3, h4, h5, h6, summary, label, option, li, td, th, legend, caption, [role]')) {
+          pairs.push(text, el)
+        }
+      }
     }
     for (const frame of doc.querySelectorAll('iframe')) try { if (frame.contentDocument) read(frame.contentDocument) } catch {}
   }
   read(document)
-  return [...texts]
+  return pairs.length ? pairs : null
 }
 
 /**
  * Accessibility tree nodes in document order, without ignored ones. Same-origin frames are
  * read too, where they sit, with a prefix that names the frame.
  */
-async function axNodes(page) {
+async function axNodes(page, role) {
   const { frameTree } = await page.send('Page.getFrameTree')
   const owners = new Map()
   const findOwners = async (tree) => {
@@ -315,13 +344,38 @@ async function axNodes(page) {
     }
   }
   await read(null, '')
-  const squeeze = (s) => s.replace(/\s+/g, '')
-  const texts = new Map((await evaluate(page, `(${spaced})()`)).map((t) => [squeeze(t), clean(t)]))
-  if (texts.size) for (const n of out) {
-    const text = texts.get(squeeze(n.name))
-    if (text?.length > n.name.length) n.name = text
-  }
+  await restoreNames(page, out, role)
   return out
+}
+
+async function restoreNames(page, nodes, role) {
+  const objectGroup = 'spaces'
+  const { result, exceptionDetails } = await page.send('Runtime.evaluate', { expression: `(${spaced})()`, objectGroup })
+  if (!result.objectId) return
+  try {
+    if (exceptionDetails) throw new Error(result.description)
+    // Skip cells and other names nobody reads. Only resolve likely matches, in parallel.
+    const byId = new Map(nodes.filter((n) => n.id && n.name && (n.focused || n.role === role ||
+      CONTROLS.includes(n.role) || ['link', 'heading', 'dialog', 'alertdialog'].includes(n.role))).map((n) => [n.id, n]))
+    const squeeze = (s) => s.replace(/\s+/g, '')
+    const names = new Set([...byId.values()].map((n) => squeeze(n.name)))
+    const props = await page.send('Runtime.getProperties', { objectId: result.objectId, ownProperties: true })
+    const pairs = new Map(props.result.map((p) => [p.name, p.value]))
+    const pending = []
+    for (let i = 0; i < pairs.get('length').value; i += 2) {
+      const text = clean(pairs.get(String(i)).value)
+      const key = squeeze(text)
+      if (text === key || !names.has(key)) continue
+      const { objectId } = pairs.get(String(i + 1))
+      pending.push(page.send('DOM.describeNode', { objectId }).then(({ node }) => {
+        const n = byId.get(node.backendNodeId)
+        if (n && text.length > n.name.length && squeeze(n.name) === key) n.name = text
+      }))
+    }
+    await Promise.all(pending)
+  } finally {
+    await page.send('Runtime.releaseObjectGroup', { objectGroup })
+  }
 }
 
 // Captured as controls, but a step only aims at them when it names the role.
@@ -329,7 +383,7 @@ const ONLY_BY_ROLE = ['option', 'progressbar', 'meter']
 
 /** What a flow step can act on: controls and links, or everything with the role the step names. */
 export async function targets(page, role) {
-  const nodes = (await axNodes(page)).map((n) => (n.role === 'StaticText' ? { ...n, role: 'text' } : n))
+  const nodes = (await axNodes(page, role)).map((n) => (n.role === 'StaticText' ? { ...n, role: 'text' } : n))
   return nodes.filter((n) => (role ? n.role === role : (CONTROLS.includes(n.role) && !ONLY_BY_ROLE.includes(n.role)) || n.role === 'link'))
 }
 
@@ -397,8 +451,8 @@ export async function capture(page, t, origin, screenshot = true) {
   }
   const focused = ax.find((n) => n.focused && n.role !== 'RootWebArea')
   const shot = screenshot && await page.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true })
-  const once = (list) => [...new Set(list.map(strip))]
-  const taken = { errors: once(t.errors), console: once(t.console), requests: [...t.failed].sort() }
+  // Keep whole messages until play has masked the typed values.
+  const taken = { errors: t.errors.map(strip), console: t.console.map(strip), requests: [...t.failed].sort() }
   const dialogs = t.dialogs.map(strip) // two alerts are two lines
   clearEvents(t)
   return {
@@ -412,7 +466,8 @@ export async function capture(page, t, origin, screenshot = true) {
       headings: ax.filter((n) => n.role === 'heading').map((n) => `${n.prefix}h${n.level ?? '?'} "${n.name}"`),
       links: ax.filter((n) => n.role === 'link').map((n) => `${n.prefix}"${n.name}" → ${n.url ? strip(clean(n.url)) || '/' : '(no href)'}${states(n, current)}`),
       controls,
-      marks: dom.marks.map(({ line, group }) => ({ line: strip(line), group: strip(group) })),
+      marks: dom.marks.filter((m) => m.line).map(({ line, group }) => ({ line: strip(line), group: strip(group) })),
+      uncertain: dom.marks.filter((m) => m.uncertain).map((m) => strip(m.uncertain)),
       images: dom.images.map(strip),
       frames: dom.frames,
       dialogs: [...ax.filter((n) => n.role === 'dialog' || n.role === 'alertdialog').map(named), ...dialogs],

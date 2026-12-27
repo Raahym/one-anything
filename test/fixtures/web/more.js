@@ -30,7 +30,7 @@ export const MORE_FAULTS = {
 
 /** The config that plays every page above; the honest port must pass it. */
 export const MORE = {
-  routes: ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker'],
+  routes: ['/widgets', '/states', '/filters', '/week', '/go', '/share', '/ticker', '/marks', '/spaces'],
   flows: {
     'hover a link': ['open /filters', 'hover More'],
     'a name with a gap': ['open /filters', 'click "Left 4"'],
@@ -85,7 +85,7 @@ function filters(fault, port, week = false) {
   const chosen = fault === 'no filter marked' ? '' : fault === 'wrong filter marked' ? 'Completed' : 'Active'
   const bar = ['All', 'Active', 'Completed'].map((name) => {
     const mark = name === chosen ? ' class="pick"' : ''
-    return port ? `<li><a href="#${name}"${mark}>${name}</a></li>` : `<li${mark}><a href="#${name}">${name}</a></li>`
+    return port ? `<li><a href="#${name}"><span${mark}>${name}</span></a></li>` : `<li${mark}><a href="#${name}">${name}</a></li>`
   }).join('')
   const period = week && fault !== 'stuck on day' ? 'Week' : 'Day'
   const buttons = ['Day', 'Week', 'Month'].map((name) => `<button${name === period ? ' class="pick"' : ''}>${name}</button>`).join(' ')
@@ -106,6 +106,24 @@ function filters(fault, port, week = false) {
 <div role="tablist"><button role="tab" class="selected" aria-selected="true">Up</button> <button role="tab">Down</button></div>
 <nav><a href="#j" class="active">J</a> <a href="#k" class="selected">K</a> <a href="#l">L</a></nav>`,
   `<style>${style} .active { font-weight: bold } .selected { box-shadow: 0 2px blue } a:focus, a:hover { outline: 2px solid red }</style>`)
+}
+
+function marks(port) {
+  const pairs = ['text-on-surface', 'on', 'tab--active', 'is-active', 'nav-item_selected'].map((c) =>
+    `<nav><a class="${c}" href="#a">${c}</a> <a href="#b">Other</a></nav>`)
+  return page('Marks', `<style>
+    nav a:first-child { font-weight: bold }
+    ${port ? '.bar::after, .dot::before { content:""; background:teal; width:4px; height:2px; position:absolute }'
+      : '.bar, .dot { border-bottom:2px solid teal }'}
+    @keyframes pulse { to { opacity: .5 } }
+    .moving { animation: pulse 1s infinite alternate }
+  </style>
+  <div><a href="#1"><span class="bar">Red</span></a> <a href="#2"><span>Blue</span></a> <a href="#3"><span>Green</span></a></div>
+  <div><a href="#4">Tea</a> <a class="dot" href="#5">Milk</a> <a href="#6">Jam</a></div>
+  <div><a href="#7">First<i></i></a> <a href="#8">Next</a></div>
+  <div><a class="moving" href="#9">Sun</a> <a href="#10">Moon</a></div>
+  <div><a class="${port ? 'moving' : 'dot'}" href="#11">East</a> <a href="#12">West</a> <a href="#13">North</a></div>
+  ${pairs.join('')}`)
 }
 
 const search = (fault) => page('Search', `<label for="s">Search</label> <input id="s"> <p id="r">Type to search</p>
@@ -138,6 +156,21 @@ export function more(path, { port, fault, origin, res, state }) {
     '/frame': () => page('Pay', `<h2>Card details</h2><p>Total: 10 USD</p><button>${fault === 'button in the frame renamed' ? 'Submit' : 'Pay'}</button>`),
     '/states': () => states(fault, port),
     '/filters': () => filters(fault, port),
+    '/marks': () => marks(port),
+    '/spaces': () => page('Spaces', `<p>Sign<!-- --> <!-- -->in</p><button>Signin</button>
+      <h2>Check<!-- --> <!-- -->out</h2><a href="/">Checkout</a>
+      <button>Paynow</button><iframe title="Order" src="/order"></iframe>`),
+    '/order': () => page('Order', '<button>Pay<!-- --> <!-- -->now</button>'),
+    '/rows': () => page('Rows', `<table><tbody>${'<tr><td>1<!-- --> <!-- -->kg</td></tr>'.repeat(1000)}</tbody></table>
+      <script>
+        const body = document.querySelector('tbody')
+        const text = body.textContent
+        let reads = 0
+        Object.defineProperty(body, 'textContent', { get() {
+          if (++reads > 1) throw new Error('Read the entire table again')
+          return text
+        } })
+      </script>`),
     '/week': () => filters(fault, port, true),
     '/search': () => search(fault),
     '/sync': () => late('Sync', "new WebSocket('ws://' + location.host + '/ws')"),
@@ -154,6 +187,13 @@ export function more(path, { port, fault, origin, res, state }) {
 <div class="cookie-banner" style="position:fixed;bottom:0;left:0;right:0;height:300px;background:#eee">We use cookies</div>`),
     '/confirm': () => confirmPage(fault),
     '/signin': () => page('Sign in', `<label for="pw">Password</label> <input id="pw" type="${fault === 'password shown as text' ? 'text' : 'password'}">`),
+    '/echo': () => page('Echo', `<label>Password<input id="pw" type="password"></label>
+      <script>pw.oninput = () => {
+        const echo = pw.value.replace(' ', '\\n') + '\\nmore'
+        console.error(echo)
+        alert(echo)
+        throw new Error(echo)
+      }</script>`),
     '/escape': () => page('Escape', '<button aria-label="Red\u001b[31m alert">x</button>'),
   }
   if (path === '/go') {

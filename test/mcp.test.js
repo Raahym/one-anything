@@ -183,6 +183,7 @@ test('login uses only the server environment and masks MCP results', { skip: ski
     }
     const rec = await c.call('record', { dir })
     assert.equal(rec.isError, false, rec.content[0].text)
+    assert.match(rec.content[0].text, /End with a step like: hover Sign out/)
     const check = await c.call('check', { dir })
     assert.equal(check.structuredContent.passed, false)
     assert.match(check.content[0].text, /after login/)

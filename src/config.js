@@ -144,12 +144,31 @@ export function loginSteps(config) {
   })
 }
 
+function jsonLocation(text, error) {
+  // V8 sometimes quotes the input instead of giving a position. Find the
+  // shortest prefix with a bad token, without printing any of it.
+  const where = error.message.match(/ at position \d+(?: \(line \d+ column \d+\))?$/)
+  if (where) return where[0]
+  let lo = 0
+  let hi = text.length
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    try { JSON.parse(text.slice(0, mid + 1)) } catch (e) {
+      if (e.message.endsWith('is not valid JSON')) { hi = mid; continue }
+    }
+    lo = mid + 1
+  }
+  return ` at position ${lo}`
+}
+
 export function loadConfig(dir) {
   const file = join(dir, FILE)
   let text
   try { text = readFileSync(file, 'utf8') } catch { throw new UsageError(`No ${FILE} in ${dir}. Create one; see docs/how-it-works.md.`) }
   let raw
-  try { raw = JSON.parse(text) } catch { fail('not valid JSON. Check the quotes and commas.') }
+  try { raw = JSON.parse(text) } catch (e) {
+    fail(`not valid JSON${jsonLocation(text, e)}. Check the quotes and commas.`)
+  }
   return validate(raw)
 }
 
