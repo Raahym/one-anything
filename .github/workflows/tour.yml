@@ -13,8 +13,9 @@ jobs:
           curl -fsSL https://onestack.dev/install.sh -o /tmp/install.sh
           ONE_VERSION=3.26.3 sh /tmp/install.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Boot an iPhone
+      - name: Build, and boot an iPhone meanwhile
         run: |
+          (cd examples/tour && one build --target ios-simulator --outdir /tmp/ios) & BUILD=$!
           xcrun simctl list devices available | grep -i iphone
           ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           echo "ID=$ID" >> "$GITHUB_ENV"; xcrun simctl boot $ID
@@ -22,11 +23,7 @@ jobs:
           xcrun simctl bootstatus $ID -b >/dev/null
           xcrun simctl spawn $ID defaults write com.apple.launchservices.schemeapproval "com.apple.CoreSimulator.CoreSimulatorBridge-->tour" -string dev.oneanything.tour
           xcrun simctl shutdown $ID; xcrun simctl boot $ID
-      - name: Build
-        working-directory: examples/tour
-        run: |
-          one build --target ios-simulator --outdir /tmp/ios
-          find /tmp/ios -maxdepth 2 -name '*.app'
+          wait $BUILD
       - name: Photograph
         run: |
           mkdir -p /tmp/out && xcrun simctl bootstatus $ID -b >/dev/null

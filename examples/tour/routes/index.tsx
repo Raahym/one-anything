@@ -20,7 +20,8 @@ fn shade(uv: vec2f) -> vec4f {
   let x = p.x + 0.22 * sin(p.y * 8.0 + t);
   let y = p.y + 0.13 * sin(x * 5.7 - t) + 0.08 * sin(x * 3.0 + t);
   let wave = sin(7.0 * x + 4.0 * y + t);
-  let d = y - 0.58 + 0.19 * p.x + 0.055 * wave + 0.05 * sin(16.0 * y + x * 4.0 - t);
+  let d = y - 0.58 + 0.19 * p.x + 0.055 * wave + 0.05 * sin(16.0 * y + x * 4.0 - t)
+    - 0.36 * (1.0 - smoothstep(0.2, 0.44, uv.y)); // Keep the fire below the words.
   let blue = mix(vec3f(0.014,0.06,0.28), vec3f(0.12,0.36,0.95), smoothstep(-0.52,0.0,d));
   let fire = mix(vec3f(1.0,0.53,0.16),vec3f(0.84,0.24,0.065),smoothstep(0.0,0.28,d));
   let glow = exp(-abs(d + 0.045) * 17.0);
@@ -78,7 +79,7 @@ export default function Home() {
         <UI.Glass variant="clear" tint="rgba(12,20,48,0.3)" style={{ borderRadius: 32, pointerEvents: 'auto' }}>
           <div style={{ ...column, padding: '4px 22px', borderRadius: 32,
             // AppKit's glass can turn light. White text needs a darker one.
-            backgroundColor: process.env.ONE_PLATFORM === 'macos' ? 'rgba(8,16,44,0.62)' : 'transparent' }}>
+            backgroundColor: process.env.ONE_PLATFORM === 'macos' ? 'rgba(8,16,44,0.82)' : 'transparent' }}>
             {pages.map(([path, label], i) => (
               <Link key={path} href={path} searchParams={demo ? { demo: 1 } : {}} asChild>
                 <button style={{ ...row, padding: '0 5px 0 0', height: 72, gap: 18, fontFamily: 'system-ui',

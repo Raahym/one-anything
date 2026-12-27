@@ -75,7 +75,7 @@ export default function Solid() {
   const { width, height, demo, reduced } = useTour()
   const yaw = useValue(-0.62), pitch = useValue(0.21), idle = useValue(0)
   const start = useRef({ yaw: 0, pitch: 0 })
-  const h = Math.max(260, height - 248)
+  const h = Math.max(260, height - 270)
   useFocusEffect(() => {
     if (reduced) return
     idle.setSource(Values.timeline([
