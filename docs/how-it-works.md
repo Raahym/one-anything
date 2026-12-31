@@ -26,11 +26,11 @@ Leave out `routes`, `viewports`, `schemes` or `clock` to get the defaults: `["/"
 
 Flow steps: `open /path`, `click <target>`, `double-click <target>`, `hover <target>`, `scroll <target>`, `type <target> = <text>`, `press <key>`, `select <target> = <option>`, `wait 500ms` or `wait 2s`.
 
-`scroll button "Next item"` brings the named control into view without clicking it.
 A flow starts with `open`. A target is an accessible name (`Add`, `"Add"`) or a role and a name
 (`button "Add"`), so the same step works on different markup. The role `text` finds
 plain text: `double-click text "Buy milk"`. A missing or ambiguous target fails the
-step and lists the names that were on screen.
+step and lists the names that were on screen. `scroll button "Next item"` brings the control into
+view without moving the pointer or clicking.
 
 Options for `record` and `check`: `-C <dir>` (where one-anything.json is), `--url <url>` (instead of
 `original` or `port`), `--only <route or flow>`. `record --only` replaces that part of a full recording.
